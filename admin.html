@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Admin — Joane's Nails</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="/assets/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <!-- Login -->
+  <div class="login-shell" id="login-view">
+    <form class="login-card" id="login-form">
+      <div class="login-brand">
+        <img src="/assets/logo.jpg" alt="Joane's Nails">
+        <h1>Joane's Nails</h1>
+        <p>Studio Admin — appointments, clients &amp; calendar</p>
+      </div>
+      <div class="field">
+        <label for="login-user">Username</label>
+        <input class="input" id="login-user" type="text" autocomplete="username" value="admin" required>
+      </div>
+      <div class="field">
+        <label for="login-pass">Password</label>
+        <input class="input" id="login-pass" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="login-error" class="empty-state" style="display:none;color:var(--danger);padding:0.5rem 0;"></div>
+      <button type="submit" class="btn btn-gold" id="login-btn" style="width:100%;min-height:46px;">Sign in</button>
+      <p style="font-size:0.75rem;color:var(--sidebar-muted);text-align:center;margin-top:1rem;">
+        <a href="/" style="text-decoration:underline;">← Back to website</a>
+      </p>
+    </form>
+  </div>
+
+  <!-- Admin app -->
+  <div class="admin-shell hidden" id="app-view">
+    <aside class="admin-sidebar">
+      <div class="sb-brand">
+        <img src="/assets/logo.jpg" alt="Joane's Nails">
+        <div><strong>Joane's Nails</strong><span>Studio Admin</span></div>
+      </div>
+      <nav class="sb-nav" id="sb-nav">
+        <button type="button" class="sb-link active" data-view="dashboard">📊 Dashboard</button>
+        <button type="button" class="sb-link" data-view="appointments">📅 Appointments</button>
+        <button type="button" class="sb-link" data-view="clients">👥 Clients</button>
+        <button type="button" class="sb-link" data-view="services">💅 Services &amp; Prices</button>
+        <button type="button" class="sb-link" data-view="hours">🕐 Availability</button>
+        <button type="button" class="sb-link" data-view="blocks">🚫 Blocked Time</button>
+        <button type="button" class="sb-link" data-view="templates">💬 WhatsApp Templates</button>
+        <button type="button" class="sb-link" data-view="settings">⚙️ Settings</button>
+      </nav>
+      <div class="sb-footer">
+        <a href="/" class="btn btn-outline btn-sm" target="_blank" rel="noopener">View site ↗</a>
+        <button type="button" class="btn btn-outline btn-sm" id="change-pw-btn">Password</button>
+        <button type="button" class="btn btn-danger btn-sm" id="logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="pw-banner hidden" id="pw-banner">
+        <span>⚠️ You are still using the default password. Please change it now to secure your studio admin.</span>
+        <button type="button" class="btn btn-dark btn-sm" id="pw-banner-btn">Change password</button>
+      </div>
+
+      <!-- Dashboard -->
+      <section data-view-panel="dashboard">
+        <div class="page-header">
+          <div><h2>Dashboard</h2><p>Today at a glance — <span id="dash-today"></span></p></div>
+          <button type="button" class="btn btn-gold" id="dash-refresh">Refresh</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Today's appointments</div><div class="kpi-val tabular" id="kpi-today">0</div><div class="kpi-sub">Active bookings today</div></div>
+          <div class="kpi-card"><div class="kpi-label">Pending confirmation</div><div class="kpi-val tabular" id="kpi-pending">0</div><div class="kpi-sub">Awaiting WhatsApp confirm</div></div>
+          <div class="kpi-card"><div class="kpi-label">Confirmed</div><div class="kpi-val tabular" id="kpi-confirmed">0</div><div class="kpi-sub">All upcoming &amp; past</div></div>
+          <div class="kpi-card"><div class="kpi-label">Clients</div><div class="kpi-val tabular" id="kpi-clients">0</div><div class="kpi-sub">Expected: <span id="kpi-revenue">KSh 0</span></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Upcoming appointments</h3></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>When</th><th>Client</th><th>Service</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="dash-upcoming"></tbody>
+          </table></div>
+          <div class="empty-state hidden" id="dash-empty">No upcoming appointments yet. Share your booking page!</div>
+        </div>
+      </section>
+
+      <!-- Appointments -->
+      <section data-view-panel="appointments" class="hidden">
+        <div class="page-header">
+          <div><h2>Appointments</h2><p>Confirm, complete, reschedule or message clients on WhatsApp.</p></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar" style="margin-bottom:1rem;">
+            <select class="select" id="appt-status-filter">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="no_show">No-show</option>
+            </select>
+            <input class="input" type="date" id="appt-date-filter" title="Filter by date">
+            <input class="input" type="search" id="appt-search" placeholder="Search name, phone, ref, service…" style="min-width:220px;">
+            <button type="button" class="btn btn-outline" id="appt-reset">Reset</button>
+            <button type="button" class="btn btn-gold" id="appt-refresh">Refresh</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Ref / When</th><th>Client</th><th>Service &amp; design</th><th>Estimate</th><th>Status</th><th>Quick actions</th></tr></thead>
+            <tbody id="appt-tbody"></tbody>
+          </table></div>
+          <div class="empty-state hidden" id="appt-empty">No appointments match this filter.</div>
+        </div>
+      </section>
+
+      <!-- Clients -->
+      <section data-view-panel="clients" class="hidden">
+        <div class="page-header">
+          <div><h2>Clients</h2><p>Client directory with visit history and total spend.</p></div>
+          <button type="button" class="btn btn-gold" id="add-client-btn">+ Add client</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Visits</th><th>Total spent</th><th>Last visit</th><th>Notes</th><th></th></tr></thead>
+            <tbody id="clients-tbody"></tbody>
+          </table></div>
+          <div class="empty-state hidden" id="clients-empty">No clients yet — they are created automatically when someone books.</div>
+        </div>
+      </section>
+
+      <!-- Services -->
+      <section data-view-panel="services" class="hidden">
+        <div class="page-header">
+          <div><h2>Services &amp; Prices</h2><p>Manage the price list shown on the website and booking form.</p></div>
+          <button type="button" class="btn btn-gold" id="add-service-btn">+ Add service</button>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Sort</th><th>Name</th><th>Category</th><th>Type</th><th>Price (KSh)</th><th>Duration</th><th>Active</th><th></th></tr></thead>
+            <tbody id="services-tbody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- Availability -->
+      <section data-view-panel="hours" class="hidden">
+        <div class="page-header">
+          <div><h2>Availability</h2><p>Weekly studio hours — slots are generated on a 30-minute grid.</p></div>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Day</th><th>Start</th><th>End</th><th></th></tr></thead>
+            <tbody id="hours-tbody"></tbody>
+          </table></div>
+          <div class="toolbar" style="margin-top:1rem;">
+            <select class="select" id="new-hour-day">
+              <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+              <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+            </select>
+            <input class="input" type="time" id="new-hour-start" value="09:00">
+            <input class="input" type="time" id="new-hour-end" value="19:00">
+            <button type="button" class="btn btn-gold" id="add-hour-btn">+ Add window</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Blocked times -->
+      <section data-view-panel="blocks" class="hidden">
+        <div class="page-header">
+          <div><h2>Blocked Time</h2><p>Block personal time, errands or days off so clients can't book over them.</p></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar" style="margin-bottom:1rem;">
+            <input class="input" type="datetime-local" id="block-start">
+            <input class="input" type="datetime-local" id="block-end">
+            <input class="input" type="text" id="block-reason" placeholder="Reason (optional)" style="min-width:180px;">
+            <button type="button" class="btn btn-gold" id="add-block-btn">+ Block time</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Start</th><th>End</th><th>Reason</th><th></th></tr></thead>
+            <tbody id="blocks-tbody"></tbody>
+          </table></div>
+          <div class="empty-state hidden" id="blocks-empty">No blocked times.</div>
+        </div>
+      </section>
+
+      <!-- Templates -->
+      <section data-view-panel="templates" class="hidden">
+        <div class="page-header">
+          <div><h2>WhatsApp Templates</h2><p>Placeholders: {name} {ref} {service} {date} {time} {design} {shape} {extras} {extras_line} {visit_type} {total} {address} {salon} {transport_note}</p></div>
+        </div>
+        <div id="templates-wrap"></div>
+      </section>
+
+      <!-- Settings -->
+      <section data-view-panel="settings" class="hidden">
+        <div class="page-header">
+          <div><h2>Settings</h2><p>Business details used across the website, WhatsApp messages and calendar invites.</p></div>
+        </div>
+        <div class="panel" id="settings-panel">
+          <div class="grid-2" id="settings-grid"></div>
+          <div style="margin-top:1rem;"><button type="button" class="btn btn-gold" id="save-settings-btn">Save all settings</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modal-title">Edit</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="modal-close">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function () {
+    "use strict";
+    const API = "";
+    const TOKEN_KEY = "jn_admin_token";
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const kes = (n) => "KSh " + Math.round(Number(n) || 0).toLocaleString("en-KE");
+    const STATUSES = ["pending","confirmed","completed","cancelled","no_show"];
+    const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const SETTING_ORDER = [
+      ["salon_name","Salon name"],["business_display_name","Business display name"],["tagline","Tagline"],
+      ["phone","Phone"],["whatsapp","WhatsApp number"],["email","Email"],["instagram","Instagram handle"],
+      ["instagram_url","Instagram URL"],["instagram_followers","Instagram followers"],
+      ["address","Studio address"],["city","City / area"],["hours","Hours note"],
+      ["slot_granularity","Slot granularity (min)"],["payment_methods","Payment methods"],
+      ["transport_policy","Transport policy"],["booking_policy","Booking policy"]
+    ];
+
+    let state = { token: localStorage.getItem(TOKEN_KEY) || "", mustChange: false, services: [], appts: [], clients: [], settings: {}, staffId: null };
+
+    function toast(msg) {
+      const el = $("toast"); el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    async function api(path, opts) {
+      opts = opts || {};
+      const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+      if (state.token) headers.Authorization = "Bearer " + state.token;
+      let res;
+      try { res = await fetch(API + path, Object.assign({}, opts, { headers })); }
+      catch (e) { throw new Error("Network error — is the server running?"); }
+      let data = null;
+      const text = await res.text();
+      try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+      if (res.status === 401 && path !== "/api/auth/login") {
+        logout(true);
+        throw new Error("Session expired — please sign in again.");
+      }
+      if (!res.ok) {
+        const detail = data && data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : "Request failed (" + res.status + ")";
+        throw new Error(detail);
+      }
+      return data;
+    }
+
+    /* ---------- Auth ---------- */
+    function showLogin() {
+      $("login-view").classList.remove("hidden");
+      $("app-view").classList.add("hidden");
+    }
+    function showApp() {
+      $("login-view").classList.add("hidden");
+      $("app-view").classList.remove("hidden");
+      $("pw-banner").classList.toggle("hidden", !state.mustChange);
+      loadBaseData();
+      switchView("dashboard");
+    }
+    async function logout(silent) {
+      if (state.token && !silent) { try { await api("/api/auth/logout", { method: "POST" }); } catch (_) {} }
+      localStorage.removeItem(TOKEN_KEY);
+      state.token = "";
+      showLogin();
+    }
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $("login-error"); err.style.display = "none";
+      $("login-btn").disabled = true;
+      try {
+        const data = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: $("login-user").value.trim(), password: $("login-pass").value }) });
+        state.token = data.token; state.mustChange = !!data.must_change;
+        localStorage.setItem(TOKEN_KEY, data.token);
+        $("login-pass").value = "";
+        showApp();
+      } catch (ex) {
+        err.textContent = ex.message; err.style.display = "block";
+      } finally { $("login-btn").disabled = false; }
+    });
+    $("logout-btn").addEventListener("click", () => logout(false));
+    $("change-pw-btn").addEventListener("click", openPasswordModal);
+    $("pw-banner-btn").addEventListener("click", openPasswordModal);
+
+    function openPasswordModal() {
+      openModal("Change password", `
+        <div class="field"><label>Current password</label><input class="input" id="pw-current" type="password" style="width:100%;"></div>
+        <div class="field"><label>New password (min 6 chars)</label><input class="input" id="pw-new" type="password" style="width:100%;"></div>
+        <button type="button" class="btn btn-gold" id="pw-save">Update password</button>
+      `);
+      $("pw-save").addEventListener("click", async () => {
+        try {
+          if (($("pw-new").value || "").length < 6) throw new Error("New password must be at least 6 characters.");
+          if (!$("pw-current").value) throw new Error("Enter your current password.");
+          // verify current password by re-login
+          const lg = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username: "admin", password: $("pw-current").value }) });
+          await api("/api/auth/change-password", { method: "POST", body: JSON.stringify({ new_password: $("pw-new").value }), headers: { Authorization: "Bearer " + lg.token } });
+          state.mustChange = false;
+          try { await api("/api/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + lg.token } }); } catch (_) {}
+          closeModal();
+          $("pw-banner").classList.add("hidden");
+          toast("Password updated.");
+        } catch (ex) { toast(ex.message); }
+      });
+    }
+
+    /* ---------- Navigation ---------- */
+    const loaders = {};
+    function switchView(name) {
+      document.querySelectorAll("[data-view-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.viewPanel !== name));
+      document.querySelectorAll("#sb-nav .sb-link").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+      if (loaders[name]) loaders[name]();
+    }
+    document.querySelectorAll("#sb-nav .sb-link").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+
+    async function loadBaseData() {
+      loaders.dashboard = loadDashboard;
+      loaders.appointments = loadAppointments;
+      loaders.clients = loadClients;
+      loaders.services = loadServicesAdmin;
+      loaders.hours = loadHours;
+      loaders.blocks = loadBlocks;
+      loaders.templates = loadTemplates;
+      loaders.settings = loadSettingsAdmin;
+      try {
+        const [services, settings, staff] = await Promise.all([api("/api/services"), api("/api/settings"), api("/api/staff?active=1")]);
+        state.services = services; state.settings = settings;
+        if (staff && staff.length) state.staffId = staff[0].id;
+      } catch (e) { toast(e.message); }
+    }
+
+    /* ---------- Dashboard ---------- */
+    async function loadDashboard() {
+      try {
+        const d = await api("/api/dashboard");
+        $("kpi-today").textContent = d.today_appointments;
+        $("kpi-pending").textContent = d.pending;
+        $("kpi-confirmed").textContent = d.confirmed;
+        $("kpi-clients").textContent = d.clients;
+        $("kpi-revenue").textContent = kes(d.expected_revenue);
+        $("dash-today").textContent = new Date().toLocaleDateString("en-KE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const tbody = $("dash-upcoming");
+        tbody.innerHTML = (d.upcoming || []).map((a) => `
+          <tr>
+            <td class="tabular">${esc(String(a.start_at).replace("T", " "))}</td>
+            <td><strong>${esc(a.client_name)}</strong><br><span style="color:var(--muted);font-size:0.78rem;">${esc(a.client_phone)}</span></td>
+            <td>${esc(a.service_name)}${a.selected_design ? `<br><span style="color:var(--muted);font-size:0.78rem;">${esc(a.selected_design)}</span>` : ""}</td>
+            <td class="tabular">${kes(a.estimated_total)}</td>
+            <td><span class="status-badge status-${esc(a.status)}">${esc(a.status)}</span></td>
+            <td><div class="action-row">${a.status === "pending" ? `<button type="button" class="btn btn-gold btn-sm" data-set-status="confirmed" data-id="${a.id}">Confirm</button>` : ""}<button type="button" class="btn btn-outline btn-sm" data-open-appt="${a.id}">Open</button></div></td>
+          </tr>`).join("");
+        $("dash-empty").classList.toggle("hidden", !!(d.upcoming && d.upcoming.length));
+        tbody.querySelectorAll("[data-set-status]").forEach((b) => b.addEventListener("click", () => updateAppt(parseInt(b.dataset.id, 10), { status: b.dataset.setStatus })));
+        tbody.querySelectorAll("[data-open-appt]").forEach((b) => b.addEventListener("click", () => openApptModal(parseInt(b.dataset.openAppt, 10))));
+      } catch (e) { toast(e.message); }
+    }
+    $("dash-refresh").addEventListener("click", loadDashboard);
+
+    /* ---------- Appointments ---------- */
+    async function loadAppointments() {
+      const params = new URLSearchParams();
+      if ($("appt-status-filter").value) params.set("status", $("appt-status-filter").value);
+      if ($("appt-date-filter").value) params.set("date", $("appt-date-filter").value);
+      if ($("appt-search").value.trim()) params.set("search", $("appt-search").value.trim());
+      try {
+        const rows = await api("/api/appointments" + (params.toString() ? "?" + params.toString() : ""));
+        state.appts = rows;
+        const tbody = $("appt-tbody");
+        tbody.innerHTML = rows.map((a) => {
+          const ex = (a.extras || []).map((x) => `${x.qty}× ${x.name}`).join(", ");
+          return `
+          <tr>
+            <td class="tabular"><strong>${esc(a.reference_code || "#" + a.id)}</strong><br>${esc(String(a.start_at).replace("T", " "))}–${esc(String(a.end_at).split("T")[1] || "")}<br><span style="font-size:0.75rem;color:var(--muted);">${a.visit_type === "studio" ? "In-Studio" : "House Call"}</span></td>
+            <td><strong>${esc(a.client_name)}</strong><br><span style="font-size:0.78rem;">${esc(a.client_phone)}</span><br><span style="font-size:0.75rem;color:var(--muted);">${esc(a.client_email || "")}</span></td>
+            <td>${esc(a.service_name)}<br><span style="font-size:0.78rem;color:var(--muted);">${esc(a.selected_design || "No design")}${extrasText(a)} · ${a.total_duration_min} min</span>${a.notes ? `<br><span style="font-size:0.75rem;color:var(--muted);">Note: ${esc(a.notes)}</span>` : ""}${a.location_details ? `<br><span style="font-size:0.75rem;color:var(--muted);">Location: ${esc(a.location_details)}</span>` : ""}</td>
+            <td class="tabular">${kes(a.estimated_total)}${a.transport_fee != null ? `<br><span style="font-size:0.75rem;color:var(--muted);">incl. transport ${kes(a.transport_fee)}</span>` : ""}</td>
+            <td><span class="status-badge status-${esc(a.status)}">${esc(a.status)}</span></td>
+            <td>
+              <div class="action-row">
+                ${a.status === "pending" ? `<button type="button" class="btn btn-gold btn-sm" data-act="confirmed" data-id="${a.id}">Confirm</button>` : ""}
+                ${a.status === "confirmed" ? `<button type="button" class="btn btn-dark btn-sm" data-act="completed" data-id="${a.id}">Complete</button>` : ""}
+                <button type="button" class="btn btn-outline btn-sm" data-open="${a.id}">Open / Edit</button>
+                <button type="button" class="btn btn-wa btn-sm" data-wa="booking_confirmed" data-id="${a.id}">WA Confirm</button>
+                <button type="button" class="btn btn-outline btn-sm" data-wa="reminder_24h" data-id="${a.id}">WA Remind</button>
+                ${a.status === "pending" || a.status === "confirmed" ? `<button type="button" class="btn btn-danger btn-sm" data-act="cancelled" data-id="${a.id}">Cancel</button>` : ""}
+              </div>
+            </td>
+          </tr>`;
+        }).join("");
+        $("appt-empty").classList.toggle("hidden", rows.length > 0);
+        tbody.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => {
+          if (b.dataset.act === "cancelled" && !confirm("Cancel this appointment?")) return;
+          updateAppt(parseInt(b.dataset.id, 10), { status: b.dataset.act });
+        }));
+        tbody.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openApptModal(parseInt(b.dataset.open, 10))));
+        tbody.querySelectorAll("[data-wa]").forEach((b) => b.addEventListener("click", () => clientWhatsApp(parseInt(b.dataset.id, 10), b.dataset.wa)));
+      } catch (e) { toast(e.message); }
+    }
+    function extrasText(a) {
+      const ex = (a.extras || []).map((x) => `${x.qty}× ${x.name}`).join(", ");
+      return ex ? `<br><span style="font-size:0.75rem;color:var(--muted);">Extras: ${esc(ex)}</span>` : "";
+    }
+    $("appt-status-filter").addEventListener("change", loadAppointments);
+    $("appt-date-filter").addEventListener("change", loadAppointments);
+    $("appt-search").addEventListener("input", () => { clearTimeout(loadAppointments._t); loadAppointments._t = setTimeout(loadAppointments, 250); });
+    $("appt-refresh").addEventListener("click", loadAppointments);
+    $("appt-reset").addEventListener("click", () => { $("appt-status-filter").value = ""; $("appt-date-filter").value = ""; $("appt-search").value = ""; loadAppointments(); });
+
+    async function updateAppt(id, patch) {
+      try { await api("/api/appointments/" + id, { method: "PATCH", body: JSON.stringify(patch) }); toast("Appointment updated."); loadAppointments(); loadDashboard(); }
+      catch (e) { toast(e.message); }
+    }
+    async function clientWhatsApp(id, template) {
+      try {
+        const data = await api(`/api/appointments/${id}/whatsapp?template=${encodeURIComponent(template)}`);
+        window.open(data.url, "_blank", "noopener");
+      } catch (e) { toast(e.message); }
+    }
+    function openApptModal(id) {
+      const a = state.appts.find((x) => x.id === id);
+      if (!a) return;
+      const extras = (a.extras || []).map((x) => `${x.qty}× ${x.name}`).join(", ") || "None";
+      openModal(`${a.reference_code || "Appointment #" + a.id}`, `
+        <div style="font-size:0.86rem;line-height:1.6;margin-bottom:1rem;">
+          <div><strong>Client:</strong> ${esc(a.client_name)} · ${esc(a.client_phone)} ${a.client_email ? "· " + esc(a.client_email) : ""}</div>
+          <div><strong>Service:</strong> ${esc(a.service_name)} · ${a.total_duration_min} min</div>
+          <div><strong>Design:</strong> ${esc(a.selected_design || "—")} · <strong>Shape:</strong> ${esc(a.nail_shape || "—")}</div>
+          <div><strong>Extras:</strong> ${esc(extras)}</div>
+          <div><strong>Base:</strong> ${kes(a.base_price)} · <strong>Extras:</strong> ${kes(a.extras_total)}</div>
+          ${a.notes ? `<div><strong>Notes:</strong> ${esc(a.notes)}</div>` : ""}
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Status</label><select class="select" id="ed-status" style="width:100%;">${STATUSES.map((s) => `<option value="${s}" ${s === a.status ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+          <div class="field"><label>Visit type</label><select class="select" id="ed-visit" style="width:100%;"><option value="studio" ${a.visit_type === "studio" ? "selected" : ""}>In-Studio</option><option value="house_call" ${a.visit_type === "house_call" ? "selected" : ""}>House Call</option></select></div>
+          <div class="field"><label>Start (YYYY-MM-DDTHH:MM)</label><input class="input" id="ed-start" type="datetime-local" value="${esc(a.start_at)}" style="width:100%;"></div>
+          <div class="field"><label>Transport fee (KSh, house calls)</label><input class="input" id="ed-transport" type="number" min="0" value="${a.transport_fee != null ? a.transport_fee : ""}" style="width:100%;"></div>
+        </div>
+        <div class="field"><label>House call location</label><input class="input" id="ed-location" type="text" value="${esc(a.location_details || "")}" style="width:100%;"></div>
+        <div class="field"><label>Notes</label><textarea class="textarea" id="ed-notes">${esc(a.notes || "")}</textarea></div>
+        <div class="action-row">
+          <button type="button" class="btn btn-gold" id="ed-save">Save changes</button>
+          <button type="button" class="btn btn-wa" id="ed-wa-confirm">WhatsApp Confirm</button>
+          <button type="button" class="btn btn-wa" id="ed-wa-remind">WhatsApp Reminder</button>
+          <button type="button" class="btn btn-wa" id="ed-wa-thanks">WhatsApp Thank You</button>
+          <button type="button" class="btn btn-danger" id="ed-delete">Delete</button>
+        </div>
+      `);
+      $("ed-save").addEventListener("click", async () => {
+        const body = {
+          status: $("ed-status").value,
+          visit_type: $("ed-visit").value,
+          start_at: $("ed-start").value,
+          location_details: $("ed-location").value || null,
+          notes: $("ed-notes").value || null,
+        };
+        if ($("ed-transport").value !== "") body.transport_fee = parseFloat($("ed-transport").value);
+        try { await api("/api/appointments/" + id, { method: "PATCH", body: JSON.stringify(body) }); closeModal(); toast("Saved."); loadAppointments(); loadDashboard(); }
+        catch (e) { toast(e.message); }
+      });
+      $("ed-wa-confirm").addEventListener("click", () => clientWhatsApp(id, "booking_confirmed"));
+      $("ed-wa-remind").addEventListener("click", () => clientWhatsApp(id, "reminder_24h"));
+      $("ed-wa-thanks").addEventListener("click", () => clientWhatsApp(id, "thank_you"));
+      $("ed-delete").addEventListener("click", async () => {
+        if (!confirm("Permanently delete this appointment? This cannot be undone.")) return;
+        try { await api("/api/appointments/" + id, { method: "DELETE" }); closeModal(); toast("Deleted."); loadAppointments(); loadDashboard(); }
+        catch (e) { toast(e.message); }
+      });
+    }
+
+    /* ---------- Clients ---------- */
+    async function loadClients() {
+      try {
+        const rows = await api("/api/clients");
+        state.clients = rows;
+        $("clients-tbody").innerHTML = rows.map((c) => `
+          <tr>
+            <td><strong>${esc(c.name)}</strong></td>
+            <td>${esc(c.phone)}</td>
+            <td>${esc(c.email || "—")}</td>
+            <td class="tabular">${c.visits_count}</td>
+            <td class="tabular">${kes(c.total_spent)}</td>
+            <td>${c.last_visit ? esc(String(c.last_visit).replace("T", " ")) : "—"}</td>
+            <td style="max-width:220px;">${esc(c.notes || "")}</td>
+            <td><div class="action-row"><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/${esc(String(c.phone).replace(/\D/g, ""))}">WhatsApp</a><button type="button" class="btn btn-outline btn-sm" data-edit-client="${c.id}">Edit</button></div></td>
+          </tr>`).join("");
+        $("clients-empty").classList.toggle("hidden", rows.length > 0);
+        $("clients-tbody").querySelectorAll("[data-edit-client]").forEach((b) => b.addEventListener("click", () => {
+          const c = state.clients.find((x) => x.id === parseInt(b.dataset.editClient, 10));
+          openClientModal(c);
+        }));
+      } catch (e) { toast(e.message); }
+    }
+    $("add-client-btn").addEventListener("click", () => openClientModal(null));
+    function openClientModal(c) {
+      openModal(c ? "Edit client" : "Add client", `
+        <div class="field"><label>Name</label><input class="input" id="cl-name" type="text" value="${esc(c ? c.name : "")}" style="width:100%;"></div>
+        <div class="field"><label>Phone</label><input class="input" id="cl-phone" type="tel" value="${esc(c ? c.phone : "")}" style="width:100%;"></div>
+        <div class="field"><label>Email</label><input class="input" id="cl-email" type="email" value="${esc(c ? c.email || "" : "")}" style="width:100%;"></div>
+        <div class="field"><label>Notes</label><textarea class="textarea" id="cl-notes">${esc(c ? c.notes || "" : "")}</textarea></div>
+        <button type="button" class="btn btn-gold" id="cl-save">Save client</button>
+      `);
+      $("cl-save").addEventListener("click", async () => {
+        try {
+          await api("/api/clients", { method: "POST", body: JSON.stringify({ name: $("cl-name").value.trim(), phone: $("cl-phone").value.trim(), email: $("cl-email").value.trim() || null, notes: $("cl-notes").value.trim() || null }) });
+          closeModal(); toast("Client saved."); loadClients();
+        } catch (e) { toast(e.message); }
+      });
+    }
+
+    /* ---------- Services ---------- */
+    async function loadServicesAdmin() {
+      try {
+        state.services = await api("/api/services");
+        $("services-tbody").innerHTML = state.services.map((s) => `
+          <tr>
+            <td class="tabular">${s.sort_order}</td>
+            <td><strong>${esc(s.name)}</strong><br><span style="font-size:0.75rem;color:var(--muted);">${esc(s.description || "")}</span></td>
+            <td>${esc(s.category)}</td>
+            <td>${esc(s.addon_type || "service")}</td>
+            <td class="tabular">${kes(s.price_from)}</td>
+            <td class="tabular">${s.duration_min} min</td>
+            <td>${s.active ? "✅" : "—"}</td>
+            <td><button type="button" class="btn btn-outline btn-sm" data-edit-service="${s.id}">Edit</button></td>
+          </tr>`).join("");
+        $("services-tbody").querySelectorAll("[data-edit-service]").forEach((b) => b.addEventListener("click", () => openServiceModal(state.services.find((x) => x.id === parseInt(b.dataset.editService, 10)))));
+      } catch (e) { toast(e.message); }
+    }
+    $("add-service-btn").addEventListener("click", () => openServiceModal(null));
+    function openServiceModal(s) {
+      openModal(s ? "Edit service" : "Add service", `
+        <div class="field"><label>Name</label><input class="input" id="sv-name" type="text" value="${esc(s ? s.name : "")}" style="width:100%;"></div>
+        <div class="grid-2">
+          <div class="field"><label>Category</label><input class="input" id="sv-cat" type="text" list="cat-list" value="${esc(s ? s.category : "Manicures")}" style="width:100%;">
+            <datalist id="cat-list"><option>Manicures</option><option>Overlays</option><option>Pedicures</option><option>Extras</option></datalist></div>
+          <div class="field"><label>Type</label><select class="select" id="sv-type" style="width:100%;"><option value="service" ${s && s.addon_type === "service" ? "selected" : ""}>Service (bookable)</option><option value="per_nail" ${s && s.addon_type === "per_nail" ? "selected" : ""}>Per-nail extra</option><option value="retail" ${s && s.addon_type === "retail" ? "selected" : ""}>Retail product</option></select></div>
+          <div class="field"><label>Price (KSh)</label><input class="input" id="sv-price" type="number" min="0" value="${s ? s.price_from : 0}" style="width:100%;"></div>
+          <div class="field"><label>Duration (min)</label><input class="input" id="sv-dur" type="number" min="0" value="${s ? s.duration_min : 30}" style="width:100%;"></div>
+          <div class="field"><label>Sort order</label><input class="input" id="sv-sort" type="number" value="${s ? s.sort_order : 99}" style="width:100%;"></div>
+          <div class="field"><label>Active</label><select class="select" id="sv-active" style="width:100%;"><option value="1" ${!s || s.active ? "selected" : ""}>Yes</option><option value="0" ${s && !s.active ? "selected" : ""}>No</option></select></div>
+        </div>
+        <div class="field"><label>Description</label><textarea class="textarea" id="sv-desc">${esc(s ? s.description || "" : "")}</textarea></div>
+        <div class="action-row">
+          <button type="button" class="btn btn-gold" id="sv-save">Save</button>
+          ${s ? `<button type="button" class="btn btn-danger" id="sv-deactivate">Deactivate</button>` : ""}
+        </div>
+      `);
+      $("sv-save").addEventListener("click", async () => {
+        const body = {
+          name: $("sv-name").value.trim(), category: $("sv-cat").value.trim(),
+          description: $("sv-desc").value.trim() || null, price_from: parseFloat($("sv-price").value) || 0,
+          duration_min: parseInt($("sv-dur").value, 10) || 0, active: parseInt($("sv-active").value, 10),
+          sort_order: parseInt($("sv-sort").value, 10) || 0, addon_type: $("sv-type").value,
+        };
+        try {
+          if (s) await api("/api/services/" + s.id, { method: "PUT", body: JSON.stringify(body) });
+          else await api("/api/services", { method: "POST", body: JSON.stringify(body) });
+          closeModal(); toast("Service saved."); loadServicesAdmin();
+        } catch (e) { toast(e.message); }
+      });
+      if (s) $("sv-deactivate").addEventListener("click", async () => {
+        if (!confirm("Deactivate this service? It will disappear from the website.")) return;
+        try { await api("/api/services/" + s.id, { method: "DELETE" }); closeModal(); toast("Service deactivated."); loadServicesAdmin(); }
+        catch (e) { toast(e.message); }
+      });
+    }
+
+    /* ---------- Availability ---------- */
+    async function loadHours() {
+      try {
+        const rows = await api("/api/availability");
+        $("hours-tbody").innerHTML = rows.map((r) => `
+          <tr>
+            <td><strong>${DAYS[r.weekday]}</strong></td>
+            <td><input class="input" type="time" value="${esc(r.start_time)}" data-hour-start="${r.id}"></td>
+            <td><input class="input" type="time" value="${esc(r.end_time)}" data-hour-end="${r.id}"></td>
+            <td><div class="action-row">
+              <button type="button" class="btn btn-outline btn-sm" data-hour-save="${r.id}">Save</button>
+              <button type="button" class="btn btn-danger btn-sm" data-hour-del="${r.id}">Remove</button>
+            </div></td>
+          </tr>`).join("");
+        $("hours-tbody").querySelectorAll("[data-hour-save]").forEach((b) => b.addEventListener("click", async () => {
+          const id = b.dataset.hourSave;
+          const r = rows.find((x) => x.id === parseInt(id, 10));
+          try {
+            await api("/api/availability/" + id, { method: "PUT", body: JSON.stringify({ staff_id: state.staffId, weekday: r.weekday, start_time: document.querySelector(`[data-hour-start="${id}"]`).value, end_time: document.querySelector(`[data-hour-end="${id}"]`).value }) });
+            toast("Hours updated.");
+          } catch (e) { toast(e.message); }
+        }));
+        $("hours-tbody").querySelectorAll("[data-hour-del]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm("Remove this availability window?")) return;
+          try { await api("/api/availability/" + b.dataset.hourDel, { method: "DELETE" }); loadHours(); toast("Removed."); }
+          catch (e) { toast(e.message); }
+        }));
+      } catch (e) { toast(e.message); }
+    }
+    $("add-hour-btn").addEventListener("click", async () => {
+      try {
+        await api("/api/availability", { method: "POST", body: JSON.stringify({ staff_id: state.staffId, weekday: parseInt($("new-hour-day").value, 10), start_time: $("new-hour-start").value, end_time: $("new-hour-end").value }) });
+        toast("Window added."); loadHours();
+      } catch (e) { toast(e.message); }
+    });
+
+    /* ---------- Blocked times ---------- */
+    async function loadBlocks() {
+      try {
+        const rows = await api("/api/blocked-times");
+        $("blocks-tbody").innerHTML = rows.map((b) => `
+          <tr>
+            <td class="tabular">${esc(String(b.start_at).replace("T", " "))}</td>
+            <td class="tabular">${esc(String(b.end_at).replace("T", " "))}</td>
+            <td>${esc(b.reason || "—")}</td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-block-del="${b.id}">Remove</button></td>
+          </tr>`).join("");
+        $("blocks-empty").classList.toggle("hidden", rows.length > 0);
+        $("blocks-tbody").querySelectorAll("[data-block-del]").forEach((b) => b.addEventListener("click", async () => {
+          try { await api("/api/blocked-times/" + b.dataset.blockDel, { method: "DELETE" }); loadBlocks(); toast("Removed."); }
+          catch (e) { toast(e.message); }
+        }));
+      } catch (e) { toast(e.message); }
+    }
+    $("add-block-btn").addEventListener("click", async () => {
+      const s = $("block-start").value, e = $("block-end").value;
+      if (!s || !e) return toast("Choose start and end date/time.");
+      try {
+        await api("/api/blocked-times", { method: "POST", body: JSON.stringify({ staff_id: state.staffId, start_at: s, end_at: e, reason: $("block-reason").value.trim() || null }) });
+        $("block-reason").value = ""; toast("Time blocked."); loadBlocks();
+      } catch (ex) { toast(ex.message); }
+    });
+
+    /* ---------- Templates ---------- */
+    async function loadTemplates() {
+      try {
+        const rows = await api("/api/templates");
+        $("templates-wrap").innerHTML = rows.map((t) => `
+          <div class="panel">
+            <div class="panel-head"><h3>${esc(t.key.replace(/_/g, " "))}</h3><button type="button" class="btn btn-gold btn-sm" data-tpl-save="${esc(t.key)}">Save template</button></div>
+            <textarea class="textarea" data-tpl-body="${esc(t.key)}" style="min-height:110px;font-size:0.86rem;">${esc(t.body)}</textarea>
+          </div>`).join("");
+        $("templates-wrap").querySelectorAll("[data-tpl-save]").forEach((b) => b.addEventListener("click", async () => {
+          const key = b.dataset.tplSave;
+          const body = document.querySelector(`[data-tpl-body="${key}"]`).value;
+          try { await api("/api/templates/" + key, { method: "PUT", body: JSON.stringify({ body }) }); toast("Template saved."); }
+          catch (e) { toast(e.message); }
+        }));
+      } catch (e) { toast(e.message); }
+    }
+
+    /* ---------- Settings ---------- */
+    async function loadSettingsAdmin() {
+      try {
+        state.settings = await api("/api/settings");
+        $("settings-grid").innerHTML = SETTING_ORDER.map(([key, label]) => `
+          <div class="field"><label>${esc(label)}</label><input class="input" data-setting="${esc(key)}" type="text" value="${esc(state.settings[key] || "")}" style="width:100%;"></div>`).join("");
+      } catch (e) { toast(e.message); }
+    }
+    $("save-settings-btn").addEventListener("click", async () => {
+      const inputs = document.querySelectorAll("[data-setting]");
+      try {
+        for (const inp of inputs) {
+          await api("/api/settings/" + inp.dataset.setting, { method: "PUT", body: JSON.stringify({ value: inp.value }) });
+        }
+        toast("Settings saved.");
+      } catch (e) { toast(e.message); }
+    });
+
+    /* ---------- Modal ---------- */
+    function openModal(title, html) {
+      $("modal-title").textContent = title;
+      $("modal-body").innerHTML = html;
+      $("modal-backdrop").classList.remove("hidden");
+    }
+    function closeModal() { $("modal-backdrop").classList.add("hidden"); $("modal-body").innerHTML = ""; }
+    $("modal-close").addEventListener("click", closeModal);
+    $("modal-backdrop").addEventListener("click", (e) => { if (e.target === $("modal-backdrop")) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+    /* ---------- Boot ---------- */
+    (async function boot() {
+      if (!state.token) return showLogin();
+      try {
+        const me = await api("/api/auth/me");
+        state.mustChange = !!me.must_change;
+        showApp();
+      } catch (_) { showLogin(); }
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Database
+data/salon.db-wal
+data/salon.db-shm
+
+# Agent pod large skill/tool directories (installed locally, not tracked)
+agent-pod/skills/
+agent-pod/tools/
+
+# OS
+.DS_Store
+Thumbs.db
+*.Zone.Identifier
+
+# Raw imports (source material, not needed in repo)
+RawImportz/*.zip
+RawImportz/*.pdf

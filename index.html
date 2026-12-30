@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Joane's Nails — Private Nail Studio in Kihunguro, Nairobi | Book Online</title>
+  <meta name="description" content="Joane's Nails is an appointment-only nail studio in Kihunguro, Nairobi. Design your set live, play the nail slot machine, and book manicures, pedicures, overlays and nail art on WhatsApp.">
+  <meta name="theme-color" content="#0d0b09">
+  <link rel="icon" href="/assets/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="#top" aria-label="Joane's Nails home">
+        <img class="brand-logo" src="/assets/logo.jpg" alt="Joane's Nails logo">
+        <span class="brand-text">
+          <span class="brand-name" id="brand-name">Joane's Nails</span>
+          <span class="brand-sub">Nails · Beauty · Self Care</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#studio">Design Studio</a>
+        <a href="#menu">Menu &amp; Prices</a>
+        <a href="#artist">The Artist</a>
+        <a href="#book">Book</a>
+        <a href="#track">Track Booking</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="icon-btn" id="audio-toggle" aria-pressed="true" title="Toggle studio sounds" aria-label="Toggle studio sounds">♪</button>
+        <a href="#book" class="btn btn-gold btn-sm hide-mobile">Book appointment</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero-stage" aria-labelledby="hero-title">
+      <canvas id="hero-3d-canvas" aria-hidden="true"></canvas>
+      <div class="hero-silk-overlay" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="hero-eyebrow">Kihunguro, Nairobi · Strictly by appointment</span>
+          <h1 class="hero-title" id="hero-title">Nail Care, <em>Refined.</em></h1>
+          <p class="hero-lead">Quietly elevated overlays, builder gel, and tailored manicures designed for lasting natural health. A private, appointment-only studio by Joane Murungi in Kihunguro, Nairobi.</p>
+          <div class="hero-cta-row">
+            <a href="#book" class="btn btn-gold">Book a Consultation</a>
+            <a href="#menu" class="btn btn-outline-gold">Explore Services</a>
+            <a href="https://wa.me/254707619184?text=Hi%20Joane's%20Nails%2C%20I'd%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener" class="btn btn-wa">WhatsApp Joane</a>
+          </div>
+          <div class="hero-meta-strip">
+            <div class="hero-meta-item"><strong id="hero-phone">+254 707 619 184</strong>Call or WhatsApp</div>
+            <div class="hero-meta-item"><strong>Mon–Sat 9–7 · Sun 10–4</strong>By appointment only</div>
+            <div class="hero-meta-item"><strong>@joanes_nailske</strong>506 followers on Instagram</div>
+          </div>
+        </div>
+        <div class="hero-3d-spacer">
+          <div class="hero-fallback-visual" id="hero-fallback">
+            <img src="/assets/logo.jpg" alt="Joane's Nails monogram">
+          </div>
+          <div class="hero-3d-hint">
+            <span>Move cursor to light the 3D studio</span>
+            <button type="button" id="toggle-blueprint-btn">Blueprint</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Proof ribbon -->
+    <div class="proof-ribbon">
+      <div class="container proof-ribbon-inner">
+        <span><span class="proof-dot">◆</span><span id="proof-address">Kihunguro, next to Leestar Supermarket, stall no 11</span></span>
+        <span><span class="proof-dot">◆</span>Appointment only — no walk-ins</span>
+        <span><span class="proof-dot">◆</span><a href="https://www.instagram.com/joanes_nailske/" target="_blank" rel="noopener">@joanes_nailske</a> · 506 followers</span>
+      </div>
+    </div>
+
+    <!-- Interactive Studio -->
+    <section class="obsidian-studio" id="studio" aria-labelledby="studio-title">
+      <div class="container">
+        <div class="studio-layout">
+          <div class="studio-left">
+            <div class="studio-picker">
+              <span class="section-kicker">Interactive design studio</span>
+              <h2 class="section-title" id="studio-title">Pick your set, <em>see it live.</em></h2>
+              <p class="section-desc">Tap a style to preview it on the sculpted hand. Click any nail to cycle its design, change the shape and skin tone, or let the slot machine surprise you.</p>
+              <div class="set-filter-row" id="set-filter-row" role="tablist" aria-label="Filter nail styles">
+                <button type="button" class="filter-chip active" data-filter="all">All</button>
+                <button type="button" class="filter-chip" data-filter="classic">Classic</button>
+                <button type="button" class="filter-chip" data-filter="chrome">Chrome &amp; Cat Eye</button>
+                <button type="button" class="filter-chip" data-filter="art">Nail Art</button>
+              </div>
+              <div class="style-grid" id="style-grid"></div>
+            </div>
+
+            <div class="slot-cabinet-wrap" id="slot">
+              <div class="slot-cabinet">
+                <div class="slot-top-marquee">
+                  <span class="slot-marquee-label">🎰 Let the reels decide</span>
+                  <div class="slot-mode-toggle" role="group" aria-label="Slot machine mode">
+                    <button type="button" class="slot-mode-btn active" data-mode="freestyle">Freestyle Mix</button>
+                    <button type="button" class="slot-mode-btn" data-mode="match">Match All</button>
+                  </div>
+                </div>
+                <div class="slot-reels-grid" id="slot-reels-grid"></div>
+                <div class="slot-footer">
+                  <div class="slot-result-box">
+                    <div class="slot-result-title" id="slot-result-title">Your next set is one spin away</div>
+                    <div class="slot-result-sub" id="slot-result-sub">Lock any finger you love, then spin again — or book the exact combo.</div>
+                  </div>
+                  <div class="slot-cta-group">
+                    <button type="button" class="btn btn-gold btn-sm" id="slot-spin-btn">Spin the reels</button>
+                    <button type="button" class="btn btn-outline-gold btn-sm" id="slot-book-btn">Book this set</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="slot-lever" id="slot-lever" aria-label="Pull the slot machine lever">
+                <span class="lever-mount"></span>
+                <span class="lever-arm"><span class="lever-knob"></span></span>
+              </button>
+            </div>
+          </div>
+
+          <aside class="studio-hand-col" aria-label="Live hand preview">
+            <div class="hand-card">
+              <div class="hand-card-head">
+                <div>
+                  <span class="hand-status-label">Live preview</span>
+                  <div class="hand-active-name" id="hand-active-name">Champagne French</div>
+                </div>
+              </div>
+              <div class="hand-svg-stage" id="hand-svg-stage"></div>
+              <div class="hand-controls">
+                <div>
+                  <span class="control-group-label">Nail shape</span>
+                  <div class="shape-pills" id="shape-pills"></div>
+                </div>
+                <div>
+                  <span class="control-group-label">Hand tone</span>
+                  <div class="tone-swatches" id="tone-swatches"></div>
+                </div>
+                <div class="hand-combo-readout" id="hand-combo-readout"></div>
+                <a href="#book" class="btn btn-gold btn-block" id="hand-book-btn">Book this design</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Champagne Silk World -->
+    <div class="silk-world">
+      <!-- Warm Welcome Banner -->
+      <section class="silk-section" id="welcome" aria-labelledby="welcome-title">
+        <div class="container">
+          <div class="welcome-banner reveal">
+            <span class="section-kicker light">Welcome</span>
+            <h2 class="section-title light" id="welcome-title">Hello, <em>welcome back</em> — or welcome for the first time.</h2>
+            <p class="section-desc light" style="margin:0 auto 1.25rem;max-width:52ch;">Whether this is your first visit or your fiftieth, Joane Murungi and the team are here to make your nails feel cared for. Book a consultation, explore our signature care, or just say hello on WhatsApp.</p>
+            <div class="hero-cta-row" style="justify-content:center;margin-bottom:0;">
+              <a href="#book" class="btn btn-gold">Book a Consultation</a>
+              <a href="https://wa.me/254707619184?text=Hi%20Joane's%20Nails%2C%20I'd%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener" class="btn btn-wa">Say Hello on WhatsApp</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fresh Sets Gallery -->
+      <section class="silk-section" id="gallery" aria-labelledby="gallery-title">
+        <div class="container">
+          <span class="section-kicker light">Fresh sets</span>
+          <h2 class="section-title light" id="gallery-title">Recent looks from <em>the studio</em></h2>
+          <p class="section-desc light">A rotating showcase of signature styles. Real client photos are posted on <a href="https://www.instagram.com/joanes_nailske/" target="_blank" rel="noopener" style="color:var(--gold-deep);font-weight:600;text-decoration:underline;">@joanes_nailske</a>.</p>
+          <div class="gallery-grid">
+            <article class="gallery-slot reveal">
+              <span class="gallery-num">01</span>
+              <div><h3 class="gallery-slot-title">Champagne French</h3><p class="gallery-slot-note">Timeless soft nude with a brushed gold tip.</p></div>
+            </article>
+            <article class="gallery-slot reveal">
+              <span class="gallery-num">02</span>
+              <div><h3 class="gallery-slot-title">Glazed Pearl Chrome</h3><p class="gallery-slot-note">Luminous, glass-like chrome glaze.</p></div>
+            </article>
+            <article class="gallery-slot reveal">
+              <span class="gallery-num">03</span>
+              <div><h3 class="gallery-slot-title">Obsidian Gold Foil</h3><p class="gallery-slot-note">Deep obsidian with hand-placed gold leaf.</p></div>
+            </article>
+            <article class="gallery-slot reveal">
+              <span class="gallery-num">04</span>
+              <div><h3 class="gallery-slot-title">3D Pearl &amp; Gold</h3><p class="gallery-slot-note">Sculpted pearls and gold accents.</p></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Testimonials & Client Showcase -->
+      <section class="silk-section" id="testimonials" aria-labelledby="testimonials-title">
+        <div class="container">
+          <span class="section-kicker light">Client love</span>
+          <h2 class="section-title light" id="testimonials-title">Sets our clients <em>love</em></h2>
+          <p class="section-desc light">Real photos and videos from real appointments. New sets are added once Joane approves them — check back soon.</p>
+          <div class="gallery-grid stagger" id="testimonials-grid">
+            <article class="testimonial-card reveal">
+              <div class="testimonial-media">
+                <div class="testimonial-pending">
+                  <span class="pending-icon">📸</span>
+                  <span>Awaiting approval</span>
+                  <span style="font-size:0.75rem;opacity:0.6;">Client photo coming soon</span>
+                </div>
+              </div>
+              <p style="font-style:italic;color:var(--silk-muted);font-size:0.9rem;margin-bottom:0.5rem;">"My nails have never felt this healthy. Joane takes her time and it shows."</p>
+              <span style="font-size:0.8rem;font-weight:600;color:var(--silk-ink);">— A happy client</span>
+            </article>
+            <article class="testimonial-card reveal">
+              <div class="testimonial-media">
+                <div class="testimonial-pending">
+                  <span class="pending-icon">🎬</span>
+                  <span>Awaiting approval</span>
+                  <span style="font-size:0.75rem;opacity:0.6;">Client video coming soon</span>
+                </div>
+              </div>
+              <p style="font-style:italic;color:var(--silk-muted);font-size:0.9rem;margin-bottom:0.5rem;">"The builder gel overlay is a game changer. No lifting, no damage."</p>
+              <span style="font-size:0.8rem;font-weight:600;color:var(--silk-ink);">— A happy client</span>
+            </article>
+            <article class="testimonial-card reveal">
+              <div class="testimonial-media">
+                <div class="testimonial-pending">
+                  <span class="pending-icon">📸</span>
+                  <span>Awaiting approval</span>
+                  <span style="font-size:0.75rem;opacity:0.6;">Client photo coming soon</span>
+                </div>
+              </div>
+              <p style="font-style:italic;color:var(--silk-muted);font-size:0.9rem;margin-bottom:0.5rem;">"Discreet, unhurried, and beautiful. Finally a studio that listens."</p>
+              <span style="font-size:0.8rem;font-weight:600;color:var(--silk-ink);">— A happy client</span>
+            </article>
+          </div>
+          <p style="text-align:center;margin-top:1.5rem;font-size:0.85rem;color:var(--silk-muted);">
+            Have a set you love? <a href="https://wa.me/254707619184?text=Hi%20Joane's%20Nails%2C%20I'd%20love%20to%20share%20my%20set%20photo%20for%20your%20gallery!" target="_blank" rel="noopener" style="color:var(--gold-deep);font-weight:600;text-decoration:underline;">Share it on WhatsApp</a> — with your permission, Joane may feature it.
+          </p>
+        </div>
+      </section>
+
+      <!-- Loyalty Program -->
+      <section class="silk-section" id="loyalty" aria-labelledby="loyalty-title">
+        <div class="container">
+          <span class="section-kicker light">Rewards</span>
+          <h2 class="section-title light" id="loyalty-title">Your <em>loyalty card</em></h2>
+          <p class="section-desc light">Every visit earns points. Collect stamps, unlock rewards, and enjoy exclusive perks for returning clients.</p>
+          <div class="loyalty-card reveal">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
+              <div>
+                <span style="font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--silk-muted);">Joane's Nails — Loyalty</span>
+                <div class="loyalty-points" style="margin-top:0.5rem;">0 <span style="font-size:1rem;font-weight:400;color:var(--silk-muted);">pts</span></div>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:0.75rem;color:var(--silk-muted);">Next reward at</span>
+                <div style="font-family:var(--font-display);font-size:1.2rem;color:var(--gold);">500 pts</div>
+              </div>
+            </div>
+            <div class="loyalty-grid">
+              <div class="loyalty-stamp filled">1</div>
+              <div class="loyalty-stamp">2</div>
+              <div class="loyalty-stamp">3</div>
+              <div class="loyalty-stamp">4</div>
+              <div class="loyalty-stamp">5</div>
+            </div>
+            <div class="loyalty-progress"><div class="loyalty-progress-bar" style="width:20%;"></div></div>
+            <p style="font-size:0.82rem;color:var(--silk-muted);margin:0;">
+              Earn 100 points per visit. 5 stamps = a free cuticle oil (5ml). 10 stamps = 10% off your next full set. Points never expire.
+            </p>
+            <div style="margin-top:1.25rem;">
+              <a href="https://wa.me/254707619184?text=Hi%20Joane's%20Nails%2C%20I'd%20like%20to%20join%20the%20loyalty%20program!" target="_blank" rel="noopener" class="btn btn-gold btn-sm">Join the Loyalty Program</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Artist Spotlight -->
+      <section class="silk-section" id="artist" aria-labelledby="artist-title">
+        <div class="container">
+          <div class="artist-card reveal">
+            <div class="artist-emblem-wrap">
+              <img class="artist-emblem" src="/assets/logo.jpg" alt="Joane's Nails emblem">
+            </div>
+            <div>
+              <span class="section-kicker light">The artist</span>
+              <h2 class="section-title light" id="artist-title">Meet <em>Joane Murungi</em></h2>
+              <p class="section-desc light" style="margin-bottom:0.75rem;">Joane Murungi is a trained nail technician and the founder of Joane's Nails (Joane LC CCI). She works strictly by appointment from her private studio in Kihunguro, offering manicures, pedicures, overlays, extensions, nail art and nail &amp; footcare products — every set crafted with care.</p>
+              <p class="section-desc light" style="margin-bottom:0;">“Nails are more than polish — they are self-care you can see.”</p>
+              <div class="artist-stats">
+                <span><strong>@joanes_nailske</strong> · 506 followers</span>
+                <span><strong>Kihunguro</strong> · next to Leestar, stall 11</span>
+                <span><strong>Appointment only</strong> · WhatsApp Business</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Price Menu -->
+      <section class="silk-section" id="menu" aria-labelledby="menu-title">
+        <div class="container">
+          <span class="section-kicker light">Price list</span>
+          <h2 class="section-title light" id="menu-title">Services &amp; <em>prices</em></h2>
+          <p class="section-desc light">Transparent pricing in Kenyan Shillings, exactly as listed in the studio. Tap any service to start booking it.</p>
+          <div class="menu-sheet reveal">
+            <div class="menu-monogram-head">
+              <div class="menu-jn">JN</div>
+              <div class="menu-brand-line">JOANE'S NAILS</div>
+              <div class="menu-tagline">Nails · Beauty · Self Care</div>
+            </div>
+            <div class="menu-columns" id="menu-columns">
+              <p class="section-desc light">Loading price list…</p>
+            </div>
+            <div class="menu-footer-note">Transport is charged separately (to be agreed upon before your appointment)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Policies -->
+      <section class="silk-section" id="policies" aria-labelledby="policies-title">
+        <div class="container">
+          <span class="section-kicker light">Good to know</span>
+          <h2 class="section-title light" id="policies-title">Studio <em>policies</em></h2>
+          <div class="policy-grid" style="margin-top:1.5rem;">
+            <div class="policy-card"><div class="policy-index">01</div><h3>By appointment only</h3><p>No walk-ins — every slot is reserved for one client. Book online and confirm on WhatsApp.</p></div>
+            <div class="policy-card"><div class="policy-index">02</div><h3>2-hour reschedule window</h3><p>Need to move or cancel? Message on WhatsApp at least 2 hours before your appointment.</p></div>
+            <div class="policy-card"><div class="policy-index">03</div><h3>Transport charged separately</h3><p>For house calls, transport is agreed upon on WhatsApp before your appointment is confirmed.</p></div>
+            <div class="policy-card"><div class="policy-index">04</div><h3>Payment</h3><p>M-Pesa &amp; cash accepted at the studio. Estimates are shown upfront — no surprises.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Booking Studio -->
+      <section class="silk-section" id="book" aria-labelledby="book-title">
+        <div class="container">
+          <span class="section-kicker light">Deterministic booking</span>
+          <h2 class="section-title light" id="book-title">Book your <em>appointment</em></h2>
+          <p class="section-desc light">Pick a service, date and time. You will see the exact estimate before you submit, then confirm instantly on WhatsApp with your reference code.</p>
+
+          <div class="booking-grid" style="margin-top:1.75rem;">
+            <form class="booking-card" id="booking-form" novalidate>
+              <div class="form-grid">
+                <div>
+                  <label class="control-group-label" style="color:var(--silk-muted);">Visit type</label>
+                  <div class="visit-toggle" id="visit-toggle">
+                    <button type="button" class="visit-option active" data-visit="studio">
+                      <strong>In-Studio</strong>
+                      <span>Kihunguro, next to Leestar Supermarket, stall no 11</span>
+                    </button>
+                    <button type="button" class="visit-option" data-visit="house_call">
+                      <strong>House Call (Mobile)</strong>
+                      <span>Joane comes to you — transport agreed on WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="client-name">Full name *</label>
+                    <input type="text" id="client-name" name="client_name" autocomplete="name" placeholder="e.g. Mary Wanjiku" required>
+                  </div>
+                  <div class="field">
+                    <label for="client-phone">WhatsApp phone *</label>
+                    <input type="tel" id="client-phone" name="client_phone" autocomplete="tel" placeholder="07XX XXX XXX or +2547…" required>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="client-email">Email (optional)</label>
+                  <input type="email" id="client-email" name="client_email" autocomplete="email" placeholder="you@email.com">
+                </div>
+
+                <div class="field" id="house-call-field" style="display:none;">
+                  <label for="location-details">House call location / area *</label>
+                  <input type="text" id="location-details" name="location_details" placeholder="Area, estate, landmark or directions">
+                </div>
+
+                <div class="field">
+                  <label for="service-select">Service *</label>
+                  <select id="service-select" name="service_id" required>
+                    <option value="">Select a service…</option>
+                  </select>
+                  <span id="service-hint" style="font-size:0.78rem;color:var(--silk-muted);"></span>
+                </div>
+
+                <div class="field">
+                  <label for="design-input">Your design (carried from the studio)</label>
+                  <input type="text" id="design-input" name="selected_design" placeholder="Pick a style above or describe your idea">
+                  <input type="hidden" id="nail-shape-input" name="nail_shape" value="Almond">
+                </div>
+
+                <div class="extras-box">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;flex-wrap:wrap;">
+                    <label class="control-group-label" style="margin:0;color:var(--silk-muted);">Nail art &amp; add-ons</label>
+                    <span style="font-size:0.75rem;color:var(--silk-muted);">Per-nail extras × how many nails</span>
+                  </div>
+                  <div class="extras-list" id="extras-list"></div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="field">
+                    <label for="date-input">Preferred date *</label>
+                    <input type="date" id="date-input" name="date" required>
+                  </div>
+                  <div class="field">
+                    <label>Available times *</label>
+                    <div id="slots-empty" style="font-size:0.82rem;color:var(--silk-muted);padding:0.6rem 0;">Choose a service and date to see open slots.</div>
+                    <div class="slots-grid" id="slots-grid"></div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="notes-input">Notes for Joane (optional)</label>
+                  <textarea id="notes-input" name="notes" placeholder="Inspiration, colours, removals, allergies…"></textarea>
+                </div>
+
+                <div class="field" id="lookup-anchor" style="margin:0;">
+                  <button type="submit" class="btn btn-gold btn-block" id="booking-submit" style="min-height:52px;font-size:1rem;">Request appointment</button>
+                </div>
+                <div id="booking-error" class="booking-error" style="display:none;"></div>
+              </div>
+
+              <div id="booking-confirmation" class="booking-confirmation" style="display:none;"></div>
+            </form>
+
+            <aside>
+              <div class="summary-card" aria-live="polite">
+                <h3>Your estimate</h3>
+                <div class="design-chip-summary" id="summary-design-chip">No design selected yet</div>
+                <div class="summary-lines">
+                  <div class="summary-line"><span>Service</span><strong id="summary-service">—</strong></div>
+                  <div class="summary-line"><span>Shape</span><strong id="summary-shape">Almond</strong></div>
+                  <div class="summary-line"><span>Extras</span><strong id="summary-extras">None</strong></div>
+                  <div class="summary-line"><span>Duration</span><strong id="summary-duration">—</strong></div>
+                  <div class="summary-line"><span>When</span><strong id="summary-when">—</strong></div>
+                  <div class="summary-line"><span>Visit</span><strong id="summary-visit">In-Studio</strong></div>
+                </div>
+                <div class="summary-total"><span>Estimated total</span><strong id="summary-total">KSh 0</strong></div>
+                <p class="summary-note" id="summary-note">Transport is charged separately for house calls and agreed on WhatsApp before your appointment. Final price confirmed by Joane.</p>
+                <a href="https://wa.me/254707619184?text=Hi%20Joane's%20Nails%2C%20I'd%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener" class="btn btn-wa btn-block">Or message Joane directly</a>
+              </div>
+
+              <!-- Track booking -->
+              <div class="lookup-card" id="track">
+                <span class="section-kicker light">Track booking</span>
+                <h3 style="font-family:var(--font-display);font-size:1.55rem;color:var(--silk-ink);margin-bottom:0.35rem;">Check your booking status</h3>
+                <p style="font-size:0.82rem;color:var(--silk-muted);margin-bottom:0.9rem;">Enter your reference code (e.g. JN-20250101-001) and the phone number you booked with.</p>
+                <div class="field" style="margin-bottom:0.7rem;">
+                  <label for="lookup-ref">Reference code</label>
+                  <input type="text" id="lookup-ref" placeholder="JN-YYYYMMDD-001" autocomplete="off">
+                </div>
+                <div class="field" style="margin-bottom:0.9rem;">
+                  <label for="lookup-phone">Phone number</label>
+                  <input type="tel" id="lookup-phone" placeholder="07XX XXX XXX">
+                </div>
+                <button type="button" class="btn btn-dark btn-block" id="lookup-btn">Check status</button>
+                <div class="lookup-result" id="lookup-result" style="display:none;"></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="silk-section" id="faq" aria-labelledby="faq-title">
+        <div class="container">
+          <span class="section-kicker light">FAQ</span>
+          <h2 class="section-title light" id="faq-title">Questions, <em>answered</em></h2>
+          <div class="faq-list" style="margin-top:1.5rem;">
+            <details class="faq-item"><summary>Do you accept walk-ins?</summary><div class="faq-answer">No. Joane's Nails is strictly by appointment only. Book through the form above or message us on WhatsApp to confirm your slot.</div></details>
+            <details class="faq-item"><summary>How much is a manicure or pedicure?</summary><div class="faq-answer">Basic Manicure is KSh 500 and Gel Manicure is KSh 700. Pedi-Polish starts at KSh 700 (half) / KSh 900 (full), and Pedigels are KSh 1,000 (half) / KSh 1,400 (full). See the full price list above.</div></details>
+            <details class="faq-item"><summary>How long does an appointment take?</summary><div class="faq-answer">Between 15 minutes (nail polish) and 2 hours (long gumgel extensions), depending on the service and add-ons. The booking summary shows the exact estimated duration before you submit.</div></details>
+            <details class="faq-item"><summary>How do add-ons like nail art work?</summary><div class="faq-answer">Chrome, marble, foil &amp; freehand are KSh 50 per nail; French, ombre, line art &amp; cat eye are KSh 100 per nail; 3D nail art is KSh 200 per nail. Choose how many nails in the booking form and the estimate updates live.</div></details>
+            <details class="faq-item"><summary>Can I reschedule or cancel?</summary><div class="faq-answer">Yes. Message us on WhatsApp at least 2 hours before your appointment and we will move or cancel it for you.</div></details>
+            <details class="faq-item"><summary>Do you do house calls?</summary><div class="faq-answer">Yes, by arrangement. Select “House Call (Mobile)” when booking and share your area. Transport is charged separately and agreed on WhatsApp before your appointment.</div></details>
+            <details class="faq-item"><summary>What payment methods do you accept?</summary><div class="faq-answer">M-Pesa and cash, paid at the studio. Prices shown are estimates until Joane confirms the final set on WhatsApp.</div></details>
+            <details class="faq-item"><summary>Where exactly are you located?</summary><div class="faq-answer">Kihunguro, next to Leestar Supermarket, stall no 11. Follow <a href="https://www.instagram.com/joanes_nailske/" target="_blank" rel="noopener" style="color:var(--gold-deep);text-decoration:underline;">@joanes_nailske</a> on Instagram for fresh sets.</div></details>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-cta-band">
+        <h2>Ready for your <em>best set yet?</em></h2>
+        <p>Book your slot now — Joane confirms within minutes on WhatsApp.</p>
+        <a href="#book" class="btn btn-gold">Book an appointment</a>
+      </div>
+      <div class="footer-grid">
+        <div>
+          <h4>Joane's Nails</h4>
+          <ul>
+            <li>Nails · Beauty · Self Care</li>
+            <li>Private studio — appointment only</li>
+            <li>Joane LC CCI · WhatsApp Business</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="tel:+254707619184">+254 707 619 184</a></li>
+            <li><a href="https://wa.me/254707619184" target="_blank" rel="noopener">WhatsApp: 0707 619 184</a></li>
+            <li><a href="https://www.instagram.com/joanes_nailske/" target="_blank" rel="noopener">Instagram: @joanes_nailske</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Visit</h4>
+          <ul>
+            <li>Kihunguro, next to Leestar Supermarket, stall no 11</li>
+            <li>Mon–Sat 09:00–19:00 · Sun 10:00–16:00</li>
+            <li>By appointment only</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Quick links</h4>
+          <ul>
+            <li><a href="#studio">Design studio</a></li>
+            <li><a href="#menu">Menu &amp; prices</a></li>
+            <li><a href="#book">Book appointment</a></li>
+            <li><a href="#track">Track booking</a></li>
+            <li><a href="/admin">Studio admin</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> Joane's Nails. All rights reserved.</span>
+        <span>Made with care in Nairobi, Kenya.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile sticky bar -->
+  <div class="mobile-sticky-bar" aria-label="Quick actions">
+    <a href="#book" class="btn btn-gold btn-sm">Book appointment</a>
+    <a href="https://wa.me/254707619184?text=Hi%20Joane's%20Nails%2C%20I'd%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener" class="btn btn-wa btn-sm">WhatsApp</a>
+  </div>
+
+  <!-- Cursor Elements -->
+  <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+  <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursor-ring" aria-hidden="true"></div>
+
+  <!-- Page Transition Overlay -->
+  <div class="page-transition-overlay" id="page-transition" aria-hidden="true"></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/nail-styles.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/hand-preview.js"></script>
+  <script src="/js/slot-machine.js"></script>
+  <script src="/js/hero-3d.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    // Scroll Reveal Animation
+    var reveals = document.querySelectorAll(".reveal, .reveal-left, .reveal-right, .reveal-scale, .stagger");
+    function checkReveal() {
+      var wh = window.innerHeight;
+      reveals.forEach(function (el) {
+        var top = el.getBoundingClientRect().top;
+        if (top < wh - 80) {
+          el.classList.add("visible");
+        }
+      });
+    }
+    window.addEventListener("scroll", checkReveal, { passive: true });
+    window.addEventListener("load", checkReveal);
+    checkReveal();
+
+    // Cursor Interactions (desktop only)
+    if (window.matchMedia("(pointer: fine)").matches) {
+      var glow = document.getElementById("cursor-glow");
+      var dot = document.getElementById("cursor-dot");
+      var ring = document.getElementById("cursor-ring");
+      var mx = 0, my = 0, rx = 0, ry = 0;
+      document.addEventListener("mousemove", function (e) {
+        mx = e.clientX; my = e.clientY;
+        if (glow) { glow.style.left = mx + "px"; glow.style.top = my + "px"; }
+        if (dot) { dot.style.left = mx + "px"; dot.style.top = my + "px"; }
+      });
+      function animateRing() {
+        rx += (mx - rx) * 0.15;
+        ry += (my - ry) * 0.15;
+        if (ring) { ring.style.left = rx + "px"; ring.style.top = ry + "px"; }
+        requestAnimationFrame(animateRing);
+      }
+      animateRing();
+
+      // Hover detection
+      document.addEventListener("mouseover", function (e) {
+        var t = e.target;
+        if (t.closest("a, button, .card-hover, .media-showcase, .testimonial-card, .loyalty-card")) {
+          document.body.classList.add("cursor-hover");
+        }
+      });
+      document.addEventListener("mouseout", function (e) {
+        var t = e.target;
+        if (t.closest("a, button, .card-hover, .media-showcase, .testimonial-card, .loyalty-card")) {
+          document.body.classList.remove("cursor-hover");
+        }
+      });
+    }
+
+    // Parallax effect on hero
+    var hero = document.querySelector(".hero-stage");
+    if (hero) {
+      window.addEventListener("scroll", function () {
+        var scrollY = window.scrollY;
+        var canvas = document.getElementById("hero-3d-canvas");
+        if (canvas) {
+          canvas.style.transform = "translateY(" + (scrollY * 0.3) + "px)";
+        }
+      }, { passive: true });
+    }
+
+    // Page load animation
+    document.body.classList.add("page-loaded");
+  })();
+  </script>
+</body>
+</html>
