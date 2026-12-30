@@ -91,6 +91,12 @@ def seed_services_if_needed(c: sqlite3.Connection) -> None:
         c.execute(
             "UPDATE services SET addon_type='retail' WHERE lower(name) LIKE '%cuticle oil%' AND (addon_type IS NULL OR addon_type='service')"
         )
+        # Ensure Dealer's Choice Freestyle add-on exists
+        if not c.execute("SELECT 1 FROM services WHERE name LIKE '%Freestyle%'").fetchone():
+            c.execute(
+                "INSERT INTO services(name, category, description, price_from, duration_min, sort_order, active, addon_type) VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                ("Dealer's Choice Freestyle", "Add-Ons", "Prefer not to choose? Let your technician tailor the finish to your nails. Comfort boundaries (sheer vs. opaque, length, sensitivity) confirmed before booking. Price TBD.", 0, 15, 22, 1, "addon"),
+            )
         return
 
     services = [
@@ -116,6 +122,7 @@ def seed_services_if_needed(c: sqlite3.Connection) -> None:
         ("3D Nail Art (per nail)", "Extras", "Sculpted 3D charms, textured gels, pearls, and raised accents.", 200, 8, 19, 1, "per_nail"),
         ("Cuticle Oil (5ml)", "Extras", "Nourishing botanical cuticle oil pen for daily nail health.", 300, 0, 20, 1, "retail"),
         ("Cuticle Oil (10ml)", "Extras", "Full-size nourishing cuticle oil dropper bottle (10ml).", 600, 0, 21, 1, "retail"),
+        ("Dealer's Choice Freestyle", "Add-Ons", "Prefer not to choose? Let your technician tailor the finish to your nails. Comfort boundaries (sheer vs. opaque, length, sensitivity) confirmed before booking. Price TBD.", 0, 15, 22, 1, "addon"),
     ]
     c.executemany(
         """
@@ -219,6 +226,36 @@ def init_db() -> None:
             key TEXT UNIQUE NOT NULL,
             body TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS loyalty_points (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_id INTEGER NOT NULL,
+            points INTEGER NOT NULL DEFAULT 0,
+            stamps INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(client_id) REFERENCES clients(id)
+        );
+        CREATE TABLE IF NOT EXISTS testimonials (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_name TEXT,
+            client_phone TEXT,
+            media_type TEXT NOT NULL DEFAULT 'photo',
+            media_url TEXT,
+            caption TEXT,
+            approved INTEGER DEFAULT 0,
+            featured INTEGER DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS nail_art_catalog (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            restraint_level TEXT NOT NULL,
+            description TEXT,
+            price_from REAL,
+            image_url TEXT,
+            active INTEGER DEFAULT 1,
+            sort_order INTEGER DEFAULT 0
+        );
         """
     )
 
@@ -239,6 +276,9 @@ def init_db() -> None:
 
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_ref ON appointments(reference_code)")
     c.execute("CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments(start_at)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_loyalty_client ON loyalty_points(client_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_testimonials_approved ON testimonials(approved)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_nailart_restraint ON nail_art_catalog(restraint_level)")
 
     # Seed admin
     if c.execute("SELECT COUNT(*) n FROM admins").fetchone()["n"] == 0:
@@ -287,6 +327,21 @@ def init_db() -> None:
     c.execute("DELETE FROM settings WHERE value='[PLACEHOLDER]'")
 
     seed_services_if_needed(c)
+
+    # Seed nail art catalog (filterable by restraint level)
+    if c.execute("SELECT COUNT(*) n FROM nail_art_catalog").fetchone()["n"] == 0:
+        nail_art_items = [
+            ("Bare Sheer", "Bare/Sheer", "Clean, natural finish with a whisper of colour.", 50, 1),
+            ("Micro-Minimal Line", "Micro-Minimal", "One delicate line or dot per nail.", 100, 2),
+            ("Soft French Tip", "Soft French", "Classic French with a softened, modern edge.", 100, 3),
+            ("Sheer Ombré", "Bare/Sheer", "Gentle gradient from natural to soft tip.", 100, 4),
+            ("Micro Floral", "Micro-Minimal", "Tiny hand-painted flower accent on one nail.", 150, 5),
+            ("Soft French with Gold", "Soft French", "French tip finished with a fine gold line.", 150, 6),
+        ]
+        c.executemany(
+            "INSERT INTO nail_art_catalog(name, restraint_level, description, price_from, sort_order) VALUES(?, ?, ?, ?, ?)",
+            nail_art_items,
+        )
 
     # Enforce Solo Artist (Joane only) cleanly if Amina/Grace placeholder seed exists without appointments
     joane = c.execute("SELECT id FROM staff WHERE lower(name)='joane' ORDER BY id LIMIT 1").fetchone()
@@ -695,8 +750,8 @@ def list_services(active: Optional[int] = None):
 
 @app.post("/api/services")
 def create_service(body: ServiceIn, admin=Depends(require_admin)):
-    if body.addon_type not in {"service", "per_nail", "retail"}:
-        raise HTTPException(400, "addon_type must be service, per_nail, or retail")
+    if body.addon_type not in {"service", "per_nail", "retail", "addon"}:
+        raise HTTPException(400, "addon_type must be service, per_nail, retail, or addon")
     c = db()
     cur = c.execute(
         """
@@ -712,8 +767,8 @@ def create_service(body: ServiceIn, admin=Depends(require_admin)):
 
 @app.put("/api/services/{sid}")
 def update_service(sid: int, body: ServiceIn, admin=Depends(require_admin)):
-    if body.addon_type not in {"service", "per_nail", "retail"}:
-        raise HTTPException(400, "addon_type must be service, per_nail, or retail")
+    if body.addon_type not in {"service", "per_nail", "retail", "addon"}:
+        raise HTTPException(400, "addon_type must be service, per_nail, retail, or addon")
     c = db()
     cur = c.execute(
         """
@@ -735,6 +790,206 @@ def delete_service(sid: int, admin=Depends(require_admin)):
     c.execute("UPDATE services SET active=0 WHERE id=?", (sid,))
     c.close()
     return {"ok": True}
+
+
+# ---------- Nail Art Catalog ----------
+@app.get("/api/nail-art")
+def list_nail_art(restraint: Optional[str] = None, active: Optional[int] = 1):
+    c = db()
+    if restraint:
+        rows = c.execute(
+            "SELECT * FROM nail_art_catalog WHERE active=? AND restraint_level=? ORDER BY sort_order, id",
+            (active, restraint),
+        ).fetchall()
+    else:
+        rows = c.execute(
+            "SELECT * FROM nail_art_catalog WHERE active=? ORDER BY sort_order, id", (active,)
+        ).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+
+@app.post("/api/nail-art")
+def create_nail_art(body: dict, admin=Depends(require_admin)):
+    c = db()
+    cur = c.execute(
+        "INSERT INTO nail_art_catalog(name, restraint_level, description, price_from, image_url, active, sort_order) VALUES(?, ?, ?, ?, ?, ?, ?)",
+        (body.get("name", ""), body.get("restraint_level", "Bare/Sheer"), body.get("description"), body.get("price_from"), body.get("image_url"), body.get("active", 1), body.get("sort_order", 0)),
+    )
+    nid = cur.lastrowid
+    c.close()
+    return {"id": nid}
+
+
+@app.put("/api/nail-art/{nid}")
+def update_nail_art(nid: int, body: dict, admin=Depends(require_admin)):
+    c = db()
+    c.execute(
+        "UPDATE nail_art_catalog SET name=?, restraint_level=?, description=?, price_from=?, image_url=?, active=?, sort_order=? WHERE id=?",
+        (body.get("name"), body.get("restraint_level"), body.get("description"), body.get("price_from"), body.get("image_url"), body.get("active", 1), body.get("sort_order", 0), nid),
+    )
+    c.close()
+    return {"ok": True}
+
+
+@app.delete("/api/nail-art/{nid}")
+def delete_nail_art(nid: int, admin=Depends(require_admin)):
+    c = db()
+    c.execute("UPDATE nail_art_catalog SET active=0 WHERE id=?", (nid,))
+    c.close()
+    return {"ok": True}
+
+
+# ---------- Testimonials ----------
+@app.get("/api/testimonials")
+def list_testimonials(approved: Optional[int] = 1, featured: Optional[int] = None):
+    c = db()
+    q = "SELECT * FROM testimonials WHERE approved=?"
+    params = [approved]
+    if featured is not None:
+        q += " AND featured=?"
+        params.append(featured)
+    q += " ORDER BY created_at DESC"
+    rows = c.execute(q, params).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+
+@app.post("/api/testimonials")
+def submit_testimonial(body: dict):
+    c = db()
+    cur = c.execute(
+        "INSERT INTO testimonials(client_name, client_phone, media_type, media_url, caption, approved, featured, created_at) VALUES(?, ?, ?, ?, ?, 0, 0, ?)",
+        (body.get("client_name"), body.get("client_phone"), body.get("media_type", "photo"), body.get("media_url"), body.get("caption"), now_iso()),
+    )
+    tid = cur.lastrowid
+    c.close()
+    return {"id": tid, "status": "pending_approval"}
+
+
+@app.get("/api/testimonials/pending")
+def list_pending_testimonials(admin=Depends(require_admin)):
+    c = db()
+    rows = c.execute("SELECT * FROM testimonials WHERE approved=0 ORDER BY created_at DESC").fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
+
+@app.patch("/api/testimonials/{tid}")
+def update_testimonial(tid: int, body: dict, admin=Depends(require_admin)):
+    c = db()
+    c.execute(
+        "UPDATE testimonials SET approved=?, featured=?, caption=? WHERE id=?",
+        (body.get("approved", 0), body.get("featured", 0), body.get("caption"), tid),
+    )
+    c.close()
+    return {"ok": True}
+
+
+@app.delete("/api/testimonials/{tid}")
+def delete_testimonial(tid: int, admin=Depends(require_admin)):
+    c = db()
+    c.execute("DELETE FROM testimonials WHERE id=?", (tid,))
+    c.close()
+    return {"ok": True}
+
+
+# ---------- Loyalty Points ----------
+@app.get("/api/loyalty/lookup")
+def lookup_loyalty(phone: str = Query(...)):
+    c = db()
+    client = c.execute("SELECT id, name FROM clients WHERE phone=?", (phone,)).fetchone()
+    if not client:
+        c.close()
+        raise HTTPException(404, "Client not found")
+    row = c.execute("SELECT * FROM loyalty_points WHERE client_id=?", (client["id"],)).fetchone()
+    c.close()
+    if not row:
+        return {"client_name": client["name"], "points": 0, "stamps": 0}
+    return {"client_name": client["name"], "points": row["points"], "stamps": row["stamps"]}
+
+
+@app.get("/api/loyalty/{client_id}")
+def get_loyalty(client_id: int):
+    c = db()
+    row = c.execute("SELECT * FROM loyalty_points WHERE client_id=?", (client_id,)).fetchone()
+    if not row:
+        c.execute(
+            "INSERT INTO loyalty_points(client_id, points, stamps, created_at, updated_at) VALUES(?, 0, 0, ?, ?)",
+            (client_id, now_iso(), now_iso()),
+        )
+        row = c.execute("SELECT * FROM loyalty_points WHERE client_id=?", (client_id,)).fetchone()
+    c.close()
+    return dict(row)
+
+
+@app.post("/api/loyalty/earn")
+def earn_loyalty(body: dict, admin=Depends(require_admin)):
+    client_id = body.get("client_id")
+    points = int(body.get("points", 100))
+    if not client_id:
+        raise HTTPException(400, "client_id required")
+    c = db()
+    row = c.execute("SELECT * FROM loyalty_points WHERE client_id=?", (client_id,)).fetchone()
+    if not row:
+        c.execute(
+            "INSERT INTO loyalty_points(client_id, points, stamps, created_at, updated_at) VALUES(?, ?, 1, ?, ?)",
+            (client_id, points, now_iso(), now_iso()),
+        )
+    else:
+        new_points = row["points"] + points
+        new_stamps = row["stamps"] + 1
+        c.execute(
+            "UPDATE loyalty_points SET points=?, stamps=?, updated_at=? WHERE client_id=?",
+            (new_points, new_stamps, now_iso(), client_id),
+        )
+    c.close()
+    return {"ok": True, "points_earned": points}
+
+
+# ---------- AI Agent Concierge ----------
+@app.post("/api/agent/chat")
+def agent_chat(body: dict):
+    """Calm, concierge-like AI booking agent. Never invents prices or promises art styles outside catalog."""
+    message = (body.get("message") or "").strip().lower()
+    if not message:
+        return {"reply": "Hello! I'm here to help you book a consultation or explore our nail care services. How can I assist you today?"}
+
+    # Routing logic per quiet-luxury positioning
+    if any(w in message for w in ["acrylic", "full set", "acrylics"]):
+        return {
+            "reply": "We do offer acrylic sets, but for lasting natural nail health I'd gently recommend our builder gel or gum gel overlays. They provide strength without the damage of traditional acrylics. Would you like to explore our overlay options?",
+            "suggestion": "overlays",
+        }
+    if any(w in message for w in ["unsure", "don't know", "not sure", "help me choose", "guide"]):
+        return {
+            "reply": "No worries at all — that's what we're here for. Our Dealer's Choice Freestyle option lets your technician tailor the finish to your nails. We'll confirm your comfort boundaries (sheer vs. opaque, length, sensitivity) before booking. Would you like to go with Freestyle?",
+            "suggestion": "freestyle",
+        }
+    if any(w in message for w in ["price", "cost", "how much"]):
+        return {
+            "reply": "Our services start from KSh 300 (nail polish) up to KSh 4,700 (long gumgel extensions). I'd recommend browsing our Signature Care menu for exact pricing, or booking a consultation so Joane can give you a personalised estimate. Shall I help you book?",
+            "suggestion": "menu",
+        }
+    if any(w in message for w in ["bridal", "wedding", "bulk", "press-on bulk"]):
+        return {
+            "reply": "For bridal, wedding, or bulk press-on requests, I'll connect you directly with Joane for a personalised consultation. These deserve special attention. Shall I share her WhatsApp?",
+            "suggestion": "human_handoff",
+        }
+    if any(w in message for w in ["book", "appointment", "schedule", "reserve"]):
+        return {
+            "reply": "I'd love to help you book! Our 3-step process is: 1) Choose your service, 2) Pick your finish or add-on, 3) Select your time. You can also say 'Unsure? We'll guide you' if you'd like help choosing. Ready to start?",
+            "suggestion": "booking",
+        }
+    if any(w in message for w in ["hello", "hi", "hey", "good morning", "good afternoon"]):
+        return {
+            "reply": "Hello! Welcome to Joane's Nails. I'm your concierge — calm, here to help, never pushy. Whether it's your first visit or your fiftieth, I'm happy to guide you through our nail care services or help you book. What can I do for you?",
+            "suggestion": "greeting",
+        }
+    return {
+        "reply": "Thank you for your message. I'm here to help with nail care services, booking, or any questions about our studio. Feel free to ask about overlays, manicures, pedicures, or our loyalty rewards program. How can I assist?",
+        "suggestion": "general",
+    }
 
 
 # ---------- Staff ----------

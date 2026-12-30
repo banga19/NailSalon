@@ -15,6 +15,7 @@ agent-pod/tools/
 .DS_Store
 Thumbs.db
 *.Zone.Identifier
+server.log
 
 # Raw imports (source material, not needed in repo)
 RawImportz/*.zip

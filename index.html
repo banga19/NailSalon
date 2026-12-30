@@ -197,6 +197,24 @@
         </div>
       </section>
 
+      <!-- Nail Art Catalog -->
+      <section class="silk-section" id="nail-art-catalog" aria-labelledby="nail-art-title">
+        <div class="container">
+          <span class="section-kicker light">Nail art catalog</span>
+          <h2 class="section-title light" id="nail-art-title">Choose your <em>restraint level</em></h2>
+          <p class="section-desc light">Filter by style: Bare/Sheer, Micro-Minimal, or Soft French. Each design is wired to client photos and prices.</p>
+          <div class="set-filter-row" id="nail-art-filter-row" role="tablist" aria-label="Filter nail art by restraint level" style="margin-bottom:1.5rem;">
+            <button type="button" class="filter-chip active" data-restraint="all">All</button>
+            <button type="button" class="filter-chip" data-restraint="Bare/Sheer">Bare / Sheer</button>
+            <button type="button" class="filter-chip" data-restraint="Micro-Minimal">Micro-Minimal</button>
+            <button type="button" class="filter-chip" data-restraint="Soft French">Soft French</button>
+          </div>
+          <div class="gallery-grid stagger" id="nail-art-grid">
+            <p class="section-desc light">Loading nail art catalog…</p>
+          </div>
+        </div>
+      </section>
+
       <!-- Testimonials & Client Showcase -->
       <section class="silk-section" id="testimonials" aria-labelledby="testimonials-title">
         <div class="container">
@@ -344,6 +362,13 @@
 
           <div class="booking-grid" style="margin-top:1.75rem;">
             <form class="booking-card" id="booking-form" novalidate>
+              <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem;flex-wrap:wrap;align-items:center;">
+                <span style="font-size:0.8rem;font-weight:600;color:var(--gold);">3-Step Booking:</span>
+                <span class="filter-chip active" style="pointer-events:none;">1. Service</span>
+                <span class="filter-chip active" style="pointer-events:none;">2. Finish / Add-On</span>
+                <span class="filter-chip active" style="pointer-events:none;">3. Time</span>
+                <button type="button" class="btn btn-outline-gold btn-sm" id="unsure-guide-btn" style="margin-left:auto;">Unsure? We'll guide you</button>
+              </div>
               <div class="form-grid">
                 <div>
                   <label class="control-group-label" style="color:var(--silk-muted);">Visit type</label>
@@ -622,6 +647,137 @@
         }
       }, { passive: true });
     }
+
+    // Nail Art Catalog loading and filtering
+    (function loadNailArt() {
+      var grid = document.getElementById("nail-art-grid");
+      var filterRow = document.getElementById("nail-art-filter-row");
+      if (!grid) return;
+      var items = [];
+      function render(restraint) {
+        var filtered = restraint === "all" ? items : items.filter(function (it) { return it.restraint_level === restraint; });
+        if (!filtered.length) { grid.innerHTML = '<p class="section-desc light">No designs in this category yet.</p>'; return; }
+        grid.innerHTML = filtered.map(function (it) {
+          return '<article class="gallery-slot reveal visible">' +
+            '<span class="gallery-num">' + (it.price_from ? "KSh " + it.price_from : "") + '</span>' +
+            '<div><h3 class="gallery-slot-title">' + it.name + '</h3><p class="gallery-slot-note">' + (it.description || "") + '</p>' +
+            '<span style="font-size:0.75rem;color:var(--silk-muted);">' + it.restraint_level + '</span></div>' +
+            '</article>';
+        }).join("");
+      }
+      fetch("/api/nail-art").then(function (r) { return r.json(); }).then(function (data) {
+        items = data || [];
+        render("all");
+      }).catch(function () { grid.innerHTML = '<p class="section-desc light">Could not load catalog.</p>'; });
+      if (filterRow) {
+        filterRow.addEventListener("click", function (e) {
+          var btn = e.target.closest("[data-restraint]");
+          if (!btn) return;
+          filterRow.querySelectorAll(".filter-chip").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          render(btn.dataset.restraint);
+        });
+      }
+    })();
+
+    // Testimonials loading from API
+    (function loadTestimonials() {
+      var grid = document.getElementById("testimonials-grid");
+      if (!grid) return;
+      fetch("/api/testimonials?approved=1").then(function (r) { return r.json(); }).then(function (data) {
+        if (!data || !data.length) return;
+        grid.innerHTML = data.map(function (t) {
+          var media = t.media_url
+            ? (t.media_type === "video"
+                ? '<video src="' + t.media_url + '" controls style="width:100%;height:100%;object-fit:cover;"></video>'
+                : '<img src="' + t.media_url + '" alt="' + (t.client_name || "Client") + '" style="width:100%;height:100%;object-fit:cover;">')
+            : '<div class="testimonial-pending"><span class="pending-icon">📸</span><span>Awaiting approval</span></div>';
+          return '<article class="testimonial-card reveal visible">' +
+            '<div class="testimonial-media">' + media + '</div>' +
+            '<p style="font-style:italic;color:var(--silk-muted);font-size:0.9rem;margin-bottom:0.5rem;">"' + (t.caption || "") + '"</p>' +
+            '<span style="font-size:0.8rem;font-weight:600;color:var(--silk-ink);">— ' + (t.client_name || "A happy client") + '</span>' +
+            '</article>';
+        }).join("");
+      }).catch(function () {});
+    })();
+
+    // Loyalty lookup by phone
+    (function initLoyaltyLookup() {
+      var phoneInput = document.getElementById("client-phone");
+      if (!phoneInput) return;
+      phoneInput.addEventListener("blur", function () {
+        var phone = phoneInput.value.trim();
+        if (!phone) return;
+        fetch("/api/loyalty/lookup?phone=" + encodeURIComponent(phone)).then(function (r) {
+          if (!r.ok) return null;
+          return r.json();
+        }).then(function (data) {
+          if (!data) return;
+          var loyaltyPoints = document.querySelector(".loyalty-points");
+          if (loyaltyPoints) {
+            loyaltyPoints.innerHTML = data.points + ' <span style="font-size:1rem;font-weight:400;color:var(--silk-muted);">pts</span>';
+          }
+        }).catch(function () {});
+      });
+    })();
+
+    // AI Agent Concierge widget
+    (function initAgentConcierge() {
+      var widget = document.createElement("div");
+      widget.id = "agent-concierge";
+      widget.style.cssText = "position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;";
+      widget.innerHTML = '<button id="agent-toggle" style="width:56px;height:56px;border-radius:50%;background:var(--gold);color:#fff;border:none;font-size:1.5rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.2);">💬</button>' +
+        '<div id="agent-panel" style="display:none;position:absolute;bottom:70px;right:0;width:320px;max-height:400px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.15);overflow:hidden;display:flex;flex-direction:column;">' +
+        '<div style="padding:0.75rem 1rem;border-bottom:1px solid var(--border);font-weight:600;font-size:0.9rem;">Concierge — Joane\'s Nails</div>' +
+        '<div id="agent-messages" style="flex:1;overflow-y:auto;padding:1rem;font-size:0.85rem;max-height:280px;"></div>' +
+        '<div style="padding:0.75rem;border-top:1px solid var(--border);display:flex;gap:0.5rem;">' +
+        '<input id="agent-input" type="text" placeholder="Ask me anything…" style="flex:1;padding:0.5rem;border:1px solid var(--border);border-radius:6px;font-size:0.85rem;">' +
+        '<button id="agent-send" style="padding:0.5rem 1rem;background:var(--gold);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;">Send</button>' +
+        '</div></div>';
+      document.body.appendChild(widget);
+      var toggle = document.getElementById("agent-toggle");
+      var panel = document.getElementById("agent-panel");
+      var messages = document.getElementById("agent-messages");
+      var input = document.getElementById("agent-input");
+      var send = document.getElementById("agent-send");
+      toggle.addEventListener("click", function () { panel.style.display = panel.style.display === "none" ? "flex" : "none"; });
+      function addMsg(text, isUser) {
+        var div = document.createElement("div");
+        div.style.cssText = "margin-bottom:0.75rem;" + (isUser ? "text-align:right;" : "");
+        div.innerHTML = '<span style="display:inline-block;padding:0.5rem 0.75rem;border-radius:8px;max-width:85%;' + (isUser ? 'background:var(--gold);color:#fff;' : 'background:var(--surface-2,#f0ece4);color:var(--text);') + '">' + text + '</span>';
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+      }
+      function sendMsg() {
+        var msg = input.value.trim();
+        if (!msg) return;
+        addMsg(msg, true);
+        input.value = "";
+        fetch("/api/agent/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: msg }) })
+          .then(function (r) { return r.json(); })
+          .then(function (data) { addMsg(data.reply, false); })
+          .catch(function () { addMsg("Sorry, I'm having trouble connecting. Please try again.", false); });
+      }
+      send.addEventListener("click", sendMsg);
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") sendMsg(); });
+    })();
+
+    // Unsure? We'll guide you escape hatch
+    (function initUnsureGuide() {
+      var btn = document.getElementById("unsure-guide-btn");
+      if (!btn) return;
+      btn.addEventListener("click", function () {
+        var msg = "Unsure? We'll guide you";
+        addMsg(msg, true);
+        fetch("/api/agent/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: msg }) })
+          .then(function (r) { return r.json(); })
+          .then(function (data) { addMsg(data.reply, false); })
+          .catch(function () { addMsg("Sorry, I'm having trouble connecting. Please try again.", false); });
+        // Open the panel so the client can continue interacting
+        var panel = document.getElementById("agent-panel");
+        if (panel) panel.style.display = "flex";
+      });
+    })();
 
     // Page load animation
     document.body.classList.add("page-loaded");

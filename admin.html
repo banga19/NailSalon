@@ -48,6 +48,8 @@
         <button type="button" class="sb-link" data-view="appointments">📅 Appointments</button>
         <button type="button" class="sb-link" data-view="clients">👥 Clients</button>
         <button type="button" class="sb-link" data-view="services">💅 Services &amp; Prices</button>
+        <button type="button" class="sb-link" data-view="testimonials">⭐ Testimonials</button>
+        <button type="button" class="sb-link" data-view="loyalty">🎁 Loyalty</button>
         <button type="button" class="sb-link" data-view="hours">🕐 Availability</button>
         <button type="button" class="sb-link" data-view="blocks">🚫 Blocked Time</button>
         <button type="button" class="sb-link" data-view="templates">💬 WhatsApp Templates</button>
@@ -142,6 +144,34 @@
             <thead><tr><th>Sort</th><th>Name</th><th>Category</th><th>Type</th><th>Price (KSh)</th><th>Duration</th><th>Active</th><th></th></tr></thead>
             <tbody id="services-tbody"></tbody>
           </table></div>
+        </div>
+      </section>
+
+      <!-- Loyalty -->
+      <section data-view-panel="loyalty" class="hidden">
+        <div class="page-header">
+          <div><h2>Loyalty Program</h2><p>View and manage client loyalty points and stamps.</p></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar" style="margin-bottom:1rem;">
+            <input class="input" type="tel" id="loyalty-phone-search" placeholder="Search by phone…" style="min-width:220px;">
+            <button type="button" class="btn btn-gold" id="loyalty-search-btn">Search</button>
+          </div>
+          <div id="loyalty-result" style="padding:1rem;"></div>
+        </div>
+      </section>
+
+      <!-- Testimonials -->
+      <section data-view-panel="testimonials" class="hidden">
+        <div class="page-header">
+          <div><h2>Testimonials</h2><p>Approve client photos and videos for the website gallery.</p></div>
+        </div>
+        <div class="panel">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Client</th><th>Type</th><th>Caption</th><th>Approved</th><th>Featured</th><th>Actions</th></tr></thead>
+            <tbody id="testimonials-tbody"></tbody>
+          </table></div>
+          <div class="empty-state hidden" id="testimonials-empty">No testimonials submitted yet.</div>
         </div>
       </section>
 
@@ -344,6 +374,8 @@
       loaders.blocks = loadBlocks;
       loaders.templates = loadTemplates;
       loaders.settings = loadSettingsAdmin;
+      loaders.testimonials = loadTestimonialsAdmin;
+      loaders.loyalty = loadLoyaltyAdmin;
       try {
         const [services, settings, staff] = await Promise.all([api("/api/services"), api("/api/settings"), api("/api/staff?active=1")]);
         state.services = services; state.settings = settings;
@@ -554,7 +586,7 @@
         <div class="grid-2">
           <div class="field"><label>Category</label><input class="input" id="sv-cat" type="text" list="cat-list" value="${esc(s ? s.category : "Manicures")}" style="width:100%;">
             <datalist id="cat-list"><option>Manicures</option><option>Overlays</option><option>Pedicures</option><option>Extras</option></datalist></div>
-          <div class="field"><label>Type</label><select class="select" id="sv-type" style="width:100%;"><option value="service" ${s && s.addon_type === "service" ? "selected" : ""}>Service (bookable)</option><option value="per_nail" ${s && s.addon_type === "per_nail" ? "selected" : ""}>Per-nail extra</option><option value="retail" ${s && s.addon_type === "retail" ? "selected" : ""}>Retail product</option></select></div>
+          <div class="field"><label>Type</label><select class="select" id="sv-type" style="width:100%;"><option value="service" ${s && s.addon_type === "service" ? "selected" : ""}>Service (bookable)</option><option value="per_nail" ${s && s.addon_type === "per_nail" ? "selected" : ""}>Per-nail extra</option><option value="retail" ${s && s.addon_type === "retail" ? "selected" : ""}>Retail product</option><option value="addon" ${s && s.addon_type === "addon" ? "selected" : ""}>Add-on (Freestyle)</option></select></div>
           <div class="field"><label>Price (KSh)</label><input class="input" id="sv-price" type="number" min="0" value="${s ? s.price_from : 0}" style="width:100%;"></div>
           <div class="field"><label>Duration (min)</label><input class="input" id="sv-dur" type="number" min="0" value="${s ? s.duration_min : 30}" style="width:100%;"></div>
           <div class="field"><label>Sort order</label><input class="input" id="sv-sort" type="number" value="${s ? s.sort_order : 99}" style="width:100%;"></div>
@@ -584,6 +616,58 @@
         try { await api("/api/services/" + s.id, { method: "DELETE" }); closeModal(); toast("Service deactivated."); loadServicesAdmin(); }
         catch (e) { toast(e.message); }
       });
+    }
+
+    /* ---------- Testimonials (Approval) ---------- */
+    async function loadTestimonialsAdmin() {
+      try {
+        const rows = await api("/api/testimonials/pending");
+        const approved = await api("/api/testimonials?approved=1");
+        const all = (rows || []).concat(approved || []);
+        $("testimonials-tbody").innerHTML = all.map((t) => `
+          <tr>
+            <td>${esc(t.client_name || "Anonymous")}</td>
+            <td>${esc(t.media_type)}</td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.caption || "")}</td>
+            <td>${t.approved ? "✅" : "⏳"}</td>
+            <td>${t.featured ? "⭐" : "—"}</td>
+            <td><div class="action-row">
+              ${!t.approved ? `<button type="button" class="btn btn-gold btn-sm" data-approve="${t.id}">Approve</button>` : ""}
+              <button type="button" class="btn btn-outline btn-sm" data-feature="${t.id}" data-val="${t.featured ? 0 : 1}">${t.featured ? "Unfeature" : "Feature"}</button>
+              <button type="button" class="btn btn-danger btn-sm" data-delete-test="${t.id}">Delete</button>
+            </div></td>
+          </tr>`).join("");
+        $("testimonials-empty").classList.toggle("hidden", all.length > 0);
+        $("testimonials-tbody").querySelectorAll("[data-approve]").forEach((b) => b.addEventListener("click", async () => {
+          try { await api("/api/testimonials/" + b.dataset.approve, { method: "PATCH", body: JSON.stringify({ approved: 1 }) }); toast("Testimonial approved."); loadTestimonialsAdmin(); }
+          catch (e) { toast(e.message); }
+        }));
+        $("testimonials-tbody").querySelectorAll("[data-feature]").forEach((b) => b.addEventListener("click", async () => {
+          try { await api("/api/testimonials/" + b.dataset.feature, { method: "PATCH", body: JSON.stringify({ featured: parseInt(b.dataset.val, 10) }) }); toast("Updated."); loadTestimonialsAdmin(); }
+          catch (e) { toast(e.message); }
+        }));
+        $("testimonials-tbody").querySelectorAll("[data-delete-test]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm("Delete this testimonial?")) return;
+          try { await api("/api/testimonials/" + b.dataset.deleteTest, { method: "DELETE" }); toast("Deleted."); loadTestimonialsAdmin(); }
+          catch (e) { toast(e.message); }
+        }));
+      } catch (e) { toast(e.message); }
+    }
+
+    /* ---------- Loyalty ---------- */
+    async function loadLoyaltyAdmin() {
+      $("loyalty-search-btn").onclick = async () => {
+        const phone = $("loyalty-phone-search").value.trim();
+        if (!phone) { toast("Enter a phone number."); return; }
+        try {
+          const data = await api("/api/loyalty/lookup?phone=" + encodeURIComponent(phone));
+          $("loyalty-result").innerHTML = '<div class="loyalty-card" style="max-width:400px;">' +
+            '<div style="font-size:1.1rem;font-weight:600;margin-bottom:0.5rem;">' + esc(data.client_name) + '</div>' +
+            '<div class="loyalty-points">' + data.points + ' <span style="font-size:1rem;font-weight:400;color:var(--silk-muted);">pts</span></div>' +
+            '<p style="margin-top:0.75rem;font-size:0.85rem;color:var(--silk-muted);">Stamps: ' + data.stamps + ' / 5 per reward tier</p>' +
+            '</div>';
+        } catch (e) { toast(e.message); $("loyalty-result").innerHTML = '<p style="color:var(--danger);">' + esc(e.message) + '</p>'; }
+      };
     }
 
     /* ---------- Availability ---------- */

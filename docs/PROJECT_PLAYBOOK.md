@@ -199,3 +199,50 @@ Default admin login: `admin` / `admin123`.
 3. Real reviews / photos for gallery — supply if available.
 4. Should house calls be offered publicly? (Currently selectable as "House Call (Mobile)" with transport agreed on WhatsApp.)
 5. M-Pesa number/payment policy for deposits — none online currently.
+
+---
+
+## 10. Premium Features Added (2026-12-30)
+
+### 10.1 Database Schema Additions
+- `loyalty_points` (client_id, points, stamps, created_at, updated_at) — tracks client loyalty
+- `testimonials` (id, client_name, client_phone, media_type, media_url, caption, approved, featured, created_at) — client testimonials with approval workflow
+- `nail_art_catalog` (id, name, restraint_level, description, price_from, image_url, active, sort_order) — filterable nail art catalog
+- Dealer's Choice Freestyle add-on service (addon_type="addon", price TBD=0)
+- 6 nail art catalog seed items across 3 restraint levels (Bare/Sheer, Micro-Minimal, Soft French)
+
+### 10.2 New API Endpoints
+- `GET/POST /api/nail-art` — List/create nail art catalog entries
+- `PUT/DELETE /api/nail-art/{nid}` — Update/delete nail art entries
+- `GET /api/testimonials` — List approved testimonials (optional ?featured=1)
+- `POST /api/testimonials` — Submit testimonial (pending approval)
+- `GET /api/testimonials/pending` — List pending testimonials (admin)
+- `PATCH /api/testimonials/{tid}` — Approve/update testimonial (admin)
+- `DELETE /api/testimonials/{tid}` — Delete testimonial (admin)
+- `GET /api/loyalty/{client_id}` — Get loyalty points by client
+- `POST /api/loyalty/earn` — Earn loyalty points (admin)
+- `GET /api/loyalty/lookup` — Lookup loyalty by phone
+- `POST /api/agent/chat` — AI agent concierge chat (keyword-based routing)
+
+### 10.3 Frontend Additions
+- Nail art catalog section with filter buttons (All, Bare/Sheer, Micro-Minimal, Soft French)
+- Testimonials loading from API
+- Loyalty lookup by phone on booking form
+- AI agent concierge widget (floating button + chat panel)
+- 3-step booking indicator (Service → Finish/Add-On → Time)
+- "Unsure? We'll guide you" escape hatch button
+- Cursor elements and page transition overlay
+- Scroll reveal and parallax animations
+
+### 10.4 Admin Panel Additions
+- Testimonials approval tab (approve, feature, delete)
+- Loyalty lookup tab (search by phone)
+- Add-on type option in service modal (Freestyle)
+- Branding updated to Joane Murungi
+
+### 10.5 AI Agent Concierge
+- Calm concierge tone, lead with nail care/overlays
+- Acknowledges acrylics while recommending builder/gum gel
+- Freestyle flow with comfort boundaries
+- Guardrails: never invent prices, hand off custom/bridal/bulk to human
+- Keyword-based routing: acrylics→overlays, unsure→freestyle, price→menu, bridal→human_handoff, book→booking
