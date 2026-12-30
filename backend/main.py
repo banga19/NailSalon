@@ -1685,6 +1685,26 @@ def update_appointment(aid: int, body: AppointmentUpdate, admin=Depends(require_
                 aid,
             ),
         )
+        # Auto-earn loyalty points when appointment is marked completed
+        if status == "completed" and row["status"] != "completed":
+            client_id = row["client_id"]
+            if client_id:
+                points = max(1, int(est_total // 100))  # 1 point per KSh 100
+                stamp_count = 1
+                existing = c.execute(
+                    "SELECT id, points, stamps FROM loyalty_points WHERE client_id=?", (client_id,)
+                ).fetchone()
+                if existing:
+                    c.execute(
+                        "UPDATE loyalty_points SET points=points+?, stamps=stamps+?, updated_at=? WHERE client_id=?",
+                        (points, stamp_count, now_iso(), client_id),
+                    )
+                else:
+                    c.execute(
+                        "INSERT INTO loyalty_points(client_id, points, stamps, created_at, updated_at) VALUES(?, ?, ?, ?, ?)",
+                        (client_id, points, stamp_count, now_iso(), now_iso()),
+                    )
+
         c.execute("COMMIT")
     except HTTPException:
         c.execute("ROLLBACK")
